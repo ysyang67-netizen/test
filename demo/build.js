@@ -16,13 +16,15 @@ const css = R('public/style.css') + `
 #demobar{background:#1f2937;color:#fff;padding:8px 24px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:13px}
 #demobar button{background:transparent;color:#fff;border-color:#4b5563}#demobar button.on{background:#fff;color:#1f2937}
 #demobar .sp{flex:1}#demobar code{background:#374151;padding:1px 6px;border-radius:4px}
-main.admin{display:block}.tabs{display:flex;gap:4px;margin-bottom:16px;flex-wrap:wrap}.tabs button.on{background:var(--pri);color:#fff;border-color:var(--pri)}
+main.admin{display:block}main.admin section.card{overflow-x:auto}
+@media(max-width:700px){#demobar{padding:8px 12px;font-size:12px}#demobar>span:nth-of-type(2){flex-basis:100%;order:9}}.tabs{display:flex;gap:4px;margin-bottom:16px;flex-wrap:wrap}.tabs button.on{background:var(--pri);color:#fff;border-color:var(--pri)}
 .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin-bottom:16px}.stats .card b{font-size:22px;display:block}
 td input,td select{width:100%;min-width:60px}#viewAdmin #tab-pricing>div{grid-template-columns:repeat(auto-fit,minmax(320px,1fr))!important}`;
 
 const html = `<!DOCTYPE html>
 <html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>레진마트 데모</title>
+<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#a50034"><link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/icon-192.png">
 <meta name="claude:search" content="사출용 레진(플라스틱 원료)을 원하는 물성으로 검색하고 적합도 순으로 추천받는 쇼핑몰형 웹 앱 데모입니다. 로그인한 고객에게만 고객별 단가가 보이고, 장바구니에서 견적과 주문을 할 수 있습니다. 관리자 화면에서는 주문 처리, 고객 등급·여신, 가격 정책, 물성표 CSV 등록을 합니다. 가상 샘플 데이터로 브라우저 안에서만 동작합니다.">
 <style>${css}</style></head><body>
 <div id="demobar"><b>데모 모드</b><span>가상 데이터 · 이 브라우저 안에서만 동작</span>
@@ -55,4 +57,8 @@ if(location.hash==='#admin')showView('a');
 </script>
 </body></html>`;
 fs.writeFileSync(path.join(__dirname, 'index.html'), html);
+// 홈 화면 설치(PWA)용 파일 복사 — demo/ 폴더를 그대로 정적 호스팅(GitHub Pages 등)하면 앱으로 설치 가능
+fs.mkdirSync(path.join(__dirname, 'icons'), { recursive: true });
+for (const f of ['icons/icon-192.png', 'icons/icon-512.png', 'manifest.webmanifest']) fs.copyFileSync(path.join(__dirname, '..', 'public', f), path.join(__dirname, f));
+fs.writeFileSync(path.join(__dirname, 'sw.js'), R('public/sw.js'));
 console.log('demo/index.html', (html.length / 1024).toFixed(0) + 'KB');

@@ -1,9 +1,10 @@
 <!DOCTYPE html>
 <html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>레진마트 데모</title>
+<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#a50034"><link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/icon-192.png">
 <meta name="claude:search" content="사출용 레진(플라스틱 원료)을 원하는 물성으로 검색하고 적합도 순으로 추천받는 쇼핑몰형 웹 앱 데모입니다. 로그인한 고객에게만 고객별 단가가 보이고, 장바구니에서 견적과 주문을 할 수 있습니다. 관리자 화면에서는 주문 처리, 고객 등급·여신, 가격 정책, 물성표 CSV 등록을 합니다. 가상 샘플 데이터로 브라우저 안에서만 동작합니다.">
 <style>:root{--bg:#f5f7fa;--card:#fff;--line:#e3e8ef;--text:#1f2937;--muted:#6b7280;--pri:#a50034;--pri2:#7d0027;--ok:#0f9d58;--warn:#d97706;--bad:#dc2626}
-*{box-sizing:border-box}body{margin:0;font-family:'Pretendard','Apple SD Gothic Neo','Malgun Gothic',system-ui,sans-serif;background:var(--bg);color:var(--text);font-size:14px}
+*{box-sizing:border-box;min-width:0}body{margin:0;font-family:'Pretendard','Apple SD Gothic Neo','Malgun Gothic',system-ui,sans-serif;background:var(--bg);color:var(--text);font-size:14px}
 header{background:#fff;border-bottom:1px solid var(--line);padding:12px 24px;display:flex;align-items:center;gap:16px;position:sticky;top:0;z-index:10}
 header h1{margin:0;font-size:20px;color:var(--pri)}header .sp{flex:1}header .who{color:var(--muted)}
 button{font:inherit;border:1px solid var(--line);background:#fff;border-radius:6px;padding:7px 12px;cursor:pointer}
@@ -17,7 +18,7 @@ main>aside{position:sticky;top:76px;max-height:calc(100vh - 96px);overflow:auto}
 .field{margin-bottom:12px}.field>label{display:block;font-weight:600;font-size:12px;color:var(--muted);margin-bottom:6px}
 .chips{display:flex;flex-wrap:wrap;gap:6px}.chip{border:1px solid var(--line);border-radius:14px;padding:3px 10px;cursor:pointer;user-select:none;font-size:12px;background:#fff}
 .chip.on{background:var(--pri);border-color:var(--pri);color:#fff}
-.range{display:grid;grid-template-columns:90px 1fr 1fr;gap:6px;align-items:center;margin-bottom:6px;font-size:12px}.range input{width:100%}
+.range{display:grid;grid-template-columns:90px minmax(0,1fr) minmax(0,1fr);gap:6px;align-items:center;margin-bottom:6px;font-size:12px}.range input{width:100%}
 table{width:100%;border-collapse:collapse}th,td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
 th{font-size:12px;color:var(--muted);font-weight:600;background:#fafbfc}td.num,th.num{text-align:right}
 .score{display:inline-block;min-width:44px;text-align:center;border-radius:12px;padding:2px 8px;color:#fff;font-weight:700;font-size:12px}
@@ -35,11 +36,27 @@ th{font-size:12px;color:var(--muted);font-weight:600;background:#fafbfc}td.num,t
 .toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#111827;color:#fff;padding:10px 18px;border-radius:8px;display:none;z-index:99}
 @media(max-width:900px){main{grid-template-columns:1fr}main>aside{position:static;max-height:none}}
 tr.pick{cursor:pointer}tr.pick:hover td{background:#fdf2f5}
+header{flex-wrap:wrap}header button{white-space:nowrap}
+@media(max-width:700px){
+ body{font-size:15px}header{padding:10px 14px;gap:8px}header h1{font-size:18px}header>.muted{display:none}header .who{flex-basis:100%;order:9;font-size:13px}
+ main{padding:12px;gap:12px}.card{padding:14px}
+ input,select,textarea{font-size:16px}button{min-height:40px}button.sm{min-height:34px;padding:6px 10px}
+ .range{grid-template-columns:78px minmax(0,1fr) minmax(0,1fr)}
+ table:has(#results){display:block}table:has(#results) thead{display:none}#results{display:block}
+ #results tr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px 10px;padding:12px 4px;border-bottom:1px solid var(--line)}
+ #results td{border:0;padding:0;text-align:left}
+ #results td:nth-child(2){grid-column:span 2}#results td:nth-child(3){grid-column:span 3;color:var(--muted);font-size:13px}
+ #results td:nth-child(3) br{display:none}#results td.p::before{content:attr(data-l);display:block;font-size:11px;color:var(--muted)}
+ #results td.ck,#results td.act{grid-column:span 3}#results td.ck:has(> .muted:only-child){display:none}#results td.act{text-align:right}#results td[colspan]{grid-column:span 3}
+.modal-bg{padding-top:16px}.modal{width:96vw;max-height:92vh;padding:16px}.kv{grid-template-columns:110px 1fr}
+ .row>h2{flex-basis:100%}
+}
 
 #demobar{background:#1f2937;color:#fff;padding:8px 24px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:13px}
 #demobar button{background:transparent;color:#fff;border-color:#4b5563}#demobar button.on{background:#fff;color:#1f2937}
 #demobar .sp{flex:1}#demobar code{background:#374151;padding:1px 6px;border-radius:4px}
-main.admin{display:block}.tabs{display:flex;gap:4px;margin-bottom:16px;flex-wrap:wrap}.tabs button.on{background:var(--pri);color:#fff;border-color:var(--pri)}
+main.admin{display:block}main.admin section.card{overflow-x:auto}
+@media(max-width:700px){#demobar{padding:8px 12px;font-size:12px}#demobar>span:nth-of-type(2){flex-basis:100%;order:9}}.tabs{display:flex;gap:4px;margin-bottom:16px;flex-wrap:wrap}.tabs button.on{background:var(--pri);color:#fff;border-color:var(--pri)}
 .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin-bottom:16px}.stats .card b{font-size:22px;display:block}
 td input,td select{width:100%;min-width:60px}#viewAdmin #tab-pricing>div{grid-template-columns:repeat(auto-fit,minmax(320px,1fr))!important}</style></head><body>
 <div id="demobar"><b>데모 모드</b><span>가상 데이터 · 이 브라우저 안에서만 동작</span>
@@ -398,6 +415,9 @@ const openModal = id => $(id).classList.add('show');
 const closeModal = id => $(id).classList.remove('show');
 document.addEventListener('click', e => { if (e.target.matches('[data-close]') || e.target.classList.contains('modal-bg')) e.target.closest('.modal-bg').classList.remove('show'); });
 const statusBadge = s => `<span class="st st-${esc(s)}">${esc(s)}</span>`;
+
+// 앱 설치(홈 화면 추가) 지원
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js').catch(() => {});
 </script>
 <script>// 데모용 브라우저 내 가짜 서버: 실제 server/ 의 추천·가격·CSV 로직을 그대로 재사용하고 저장소만 메모리(+localStorage)로 대체
 const MOCK = (() => {
@@ -586,10 +606,10 @@ async function search() {
     <td><span class="score" style="background:${scoreColor(g.score)}">${g.score}</span></td>
     <td><b>${esc(g.grade)}</b><br><span class="muted">${esc(g.manufacturer)} ${esc(g.brand || '')}</span></td>
     <td>${esc(g.polymer)}${g.filler ? `<br><span class="badge">${esc(g.filler)}</span>` : ''}</td>
-    <td class="num">${num(g.mfi)}</td><td class="num">${num(g.tensile_strength)}</td><td class="num">${num(g.flexural_modulus)}</td>
-    <td class="num">${num(g.izod_impact)}</td><td class="num">${num(g.hdt)}</td><td>${esc(g.ul94 || '-')}</td>
-    <td>${g.checks.map(c => `<span class="badge ${c.ok === true ? 'ok' : c.ok === false ? 'no' : 'na'}" title="${c.value != null ? '값: ' + c.value : ''}">${esc(c.label)}${c.ok === null ? ' ?' : ''}</span>`).join('') || '<span class="muted">-</span>'}</td>
-    <td style="white-space:nowrap"><button class="sm" onclick="showDetail(${g.id})">상세</button> <button class="sm pri" onclick="addCart(${g.id})">담기</button></td>
+    <td class="num p" data-l="MI">${num(g.mfi)}</td><td class="num p" data-l="인장 MPa">${num(g.tensile_strength)}</td><td class="num p" data-l="굴곡탄성 MPa">${num(g.flexural_modulus)}</td>
+    <td class="num p" data-l="IZOD">${num(g.izod_impact)}</td><td class="num p" data-l="HDT ℃">${num(g.hdt)}</td><td class="p" data-l="난연">${esc(g.ul94 || '-')}</td>
+    <td class="ck">${g.checks.map(c => `<span class="badge ${c.ok === true ? 'ok' : c.ok === false ? 'no' : 'na'}" title="${c.value != null ? '값: ' + c.value : ''}">${esc(c.label)}${c.ok === null ? ' ?' : ''}</span>`).join('') || '<span class="muted">-</span>'}</td>
+    <td class="act" style="white-space:nowrap"><button class="sm" onclick="showDetail(${g.id})">상세</button> <button class="sm pri" onclick="addCart(${g.id})">담기</button></td>
   </tr>`).join('') : '<tr><td colspan="11" class="muted">조건에 맞는 품목이 없습니다. 조건을 완화해 보세요.</td></tr>';
 }
 
@@ -676,7 +696,7 @@ $('#btnLogin').onclick = openLogin;
 $('#btnLogout').onclick = async () => { await api('/api/auth/logout', { method: 'POST' }); await refreshMe(); lastQuote = null; search(); };
 $('#btnCart').onclick = () => { renderCart(); openModal('#mCart'); };
 $('#btnOrders').onclick = showOrders;
-$('#btnSearch').onclick = search;
+$('#btnSearch').onclick = async () => { await search(); if (innerWidth <= 900) $('#results').closest('section').scrollIntoView({ behavior: 'smooth' }); };
 $('#keyword').onkeydown = e => { if (e.key === 'Enter') search(); };
 $('#btnReset').onclick = () => { document.querySelectorAll('aside input').forEach(i => i.value = ''); document.querySelectorAll('aside select').forEach(s => s.value = '');
   Object.values(sel).forEach(s => s.clear()); document.querySelectorAll('.chip.on').forEach(c => c.classList.remove('on')); search(); };

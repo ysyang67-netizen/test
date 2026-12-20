@@ -50,10 +50,10 @@ async function search() {
     <td><span class="score" style="background:${scoreColor(g.score)}">${g.score}</span></td>
     <td><b>${esc(g.grade)}</b><br><span class="muted">${esc(g.manufacturer)} ${esc(g.brand || '')}</span></td>
     <td>${esc(g.polymer)}${g.filler ? `<br><span class="badge">${esc(g.filler)}</span>` : ''}</td>
-    <td class="num">${num(g.mfi)}</td><td class="num">${num(g.tensile_strength)}</td><td class="num">${num(g.flexural_modulus)}</td>
-    <td class="num">${num(g.izod_impact)}</td><td class="num">${num(g.hdt)}</td><td>${esc(g.ul94 || '-')}</td>
-    <td>${g.checks.map(c => `<span class="badge ${c.ok === true ? 'ok' : c.ok === false ? 'no' : 'na'}" title="${c.value != null ? '값: ' + c.value : ''}">${esc(c.label)}${c.ok === null ? ' ?' : ''}</span>`).join('') || '<span class="muted">-</span>'}</td>
-    <td style="white-space:nowrap"><button class="sm" onclick="showDetail(${g.id})">상세</button> <button class="sm pri" onclick="addCart(${g.id})">담기</button></td>
+    <td class="num p" data-l="MI">${num(g.mfi)}</td><td class="num p" data-l="인장 MPa">${num(g.tensile_strength)}</td><td class="num p" data-l="굴곡탄성 MPa">${num(g.flexural_modulus)}</td>
+    <td class="num p" data-l="IZOD">${num(g.izod_impact)}</td><td class="num p" data-l="HDT ℃">${num(g.hdt)}</td><td class="p" data-l="난연">${esc(g.ul94 || '-')}</td>
+    <td class="ck">${g.checks.map(c => `<span class="badge ${c.ok === true ? 'ok' : c.ok === false ? 'no' : 'na'}" title="${c.value != null ? '값: ' + c.value : ''}">${esc(c.label)}${c.ok === null ? ' ?' : ''}</span>`).join('') || '<span class="muted">-</span>'}</td>
+    <td class="act" style="white-space:nowrap"><button class="sm" onclick="showDetail(${g.id})">상세</button> <button class="sm pri" onclick="addCart(${g.id})">담기</button></td>
   </tr>`).join('') : '<tr><td colspan="11" class="muted">조건에 맞는 품목이 없습니다. 조건을 완화해 보세요.</td></tr>';
 }
 
@@ -140,7 +140,7 @@ $('#btnLogin').onclick = openLogin;
 $('#btnLogout').onclick = async () => { await api('/api/auth/logout', { method: 'POST' }); await refreshMe(); lastQuote = null; search(); };
 $('#btnCart').onclick = () => { renderCart(); openModal('#mCart'); };
 $('#btnOrders').onclick = showOrders;
-$('#btnSearch').onclick = search;
+$('#btnSearch').onclick = async () => { await search(); if (innerWidth <= 900) $('#results').closest('section').scrollIntoView({ behavior: 'smooth' }); };
 $('#keyword').onkeydown = e => { if (e.key === 'Enter') search(); };
 $('#btnReset').onclick = () => { document.querySelectorAll('aside input').forEach(i => i.value = ''); document.querySelectorAll('aside select').forEach(s => s.value = '');
   Object.values(sel).forEach(s => s.clear()); document.querySelectorAll('.chip.on').forEach(c => c.classList.remove('on')); search(); };

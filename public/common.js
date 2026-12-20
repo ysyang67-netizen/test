@@ -14,3 +14,6 @@ const openModal = id => $(id).classList.add('show');
 const closeModal = id => $(id).classList.remove('show');
 document.addEventListener('click', e => { if (e.target.matches('[data-close]') || e.target.classList.contains('modal-bg')) e.target.closest('.modal-bg').classList.remove('show'); });
 const statusBadge = s => `<span class="st st-${esc(s)}">${esc(s)}</span>`;
+
+// 앱 설치(홈 화면 추가) 지원
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js').catch(() => {});
