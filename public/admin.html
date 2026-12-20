@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>레진마트 관리자</title><link rel="stylesheet" href="style.css">
+<style>main{display:block}.tabs{display:flex;gap:4px;margin-bottom:16px}.tabs button.on{background:var(--pri);color:#fff;border-color:var(--pri)}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px}.stats .card b{font-size:22px;display:block}
+td input,td select{width:100%;min-width:60px}</style></head>
+<body>
+<header><h1>레진마트 관리자</h1><span class="sp"></span><span class="who" id="who"></span><a href="/">고객 화면</a></header>
+<main>
+  <div id="loginBox" class="card" style="max-width:380px;margin:40px auto" hidden>
+    <h2>관리자 로그인</h2>
+    <div class="field"><label>이메일</label><input id="aEmail" style="width:100%"></div>
+    <div class="field"><label>비밀번호</label><input id="aPw" type="password" style="width:100%"></div>
+    <button class="pri" id="btnALogin">로그인</button>
+  </div>
+  <div id="app" hidden>
+    <div class="stats">
+      <div class="card"><span class="muted">신규/확인필요 주문</span><b id="sNew">-</b></div>
+      <div class="card"><span class="muted">승인 대기 고객</span><b id="sUsers">-</b></div>
+      <div class="card"><span class="muted">등록 품목</span><b id="sGrades">-</b></div>
+      <div class="card"><span class="muted">이번 달 주문액 (VAT 포함)</span><b id="sSales">-</b></div>
+    </div>
+    <div class="tabs">
+      <button data-tab="orders" class="on">주문 처리</button><button data-tab="users">고객 / 등급</button>
+      <button data-tab="pricing">가격 정책</button><button data-tab="grades">품목 / 물성표</button>
+    </div>
+    <section class="card" id="tab-orders"></section>
+    <section class="card" id="tab-users" hidden></section>
+    <section class="card" id="tab-pricing" hidden></section>
+    <section class="card" id="tab-grades" hidden></section>
+  </div>
+</main>
+<div class="toast" id="toast"></div>
+<script src="common.js"></script>
+<script src="admin.js"></script>
+</body></html>

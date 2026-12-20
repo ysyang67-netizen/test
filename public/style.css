@@ -1,0 +1,32 @@
+:root{--bg:#f5f7fa;--card:#fff;--line:#e3e8ef;--text:#1f2937;--muted:#6b7280;--pri:#a50034;--pri2:#7d0027;--ok:#0f9d58;--warn:#d97706;--bad:#dc2626}
+*{box-sizing:border-box}body{margin:0;font-family:'Pretendard','Apple SD Gothic Neo','Malgun Gothic',system-ui,sans-serif;background:var(--bg);color:var(--text);font-size:14px}
+header{background:#fff;border-bottom:1px solid var(--line);padding:12px 24px;display:flex;align-items:center;gap:16px;position:sticky;top:0;z-index:10}
+header h1{margin:0;font-size:20px;color:var(--pri)}header .sp{flex:1}header .who{color:var(--muted)}
+button{font:inherit;border:1px solid var(--line);background:#fff;border-radius:6px;padding:7px 12px;cursor:pointer}
+button.pri{background:var(--pri);border-color:var(--pri);color:#fff}button.pri:hover{background:var(--pri2)}
+button.sm{padding:4px 8px;font-size:12px}button:disabled{opacity:.5;cursor:default}
+input,select,textarea{font:inherit;border:1px solid var(--line);border-radius:6px;padding:6px 8px;background:#fff}
+main{display:grid;grid-template-columns:340px 1fr;gap:20px;padding:20px 24px;max-width:1500px;margin:auto;align-items:start}
+main>aside{position:sticky;top:76px;max-height:calc(100vh - 96px);overflow:auto}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px}
+.card h2{font-size:15px;margin:0 0 12px}
+.field{margin-bottom:12px}.field>label{display:block;font-weight:600;font-size:12px;color:var(--muted);margin-bottom:6px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}.chip{border:1px solid var(--line);border-radius:14px;padding:3px 10px;cursor:pointer;user-select:none;font-size:12px;background:#fff}
+.chip.on{background:var(--pri);border-color:var(--pri);color:#fff}
+.range{display:grid;grid-template-columns:90px 1fr 1fr;gap:6px;align-items:center;margin-bottom:6px;font-size:12px}.range input{width:100%}
+table{width:100%;border-collapse:collapse}th,td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{font-size:12px;color:var(--muted);font-weight:600;background:#fafbfc}td.num,th.num{text-align:right}
+.score{display:inline-block;min-width:44px;text-align:center;border-radius:12px;padding:2px 8px;color:#fff;font-weight:700;font-size:12px}
+.badge{display:inline-block;border-radius:4px;padding:1px 6px;font-size:11px;margin:1px;background:#eef2f7;color:#374151}
+.badge.ok{background:#e6f4ea;color:var(--ok)}.badge.no{background:#fde8e8;color:var(--bad)}.badge.na{background:#f3f4f6;color:var(--muted)}
+.price{font-weight:700;color:var(--pri)}.muted{color:var(--muted)}.lock{color:var(--muted);font-size:12px}
+.modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.4);display:none;align-items:flex-start;justify-content:center;padding-top:60px;z-index:50}
+.modal-bg.show{display:flex}.modal{background:#fff;border-radius:12px;padding:20px;width:min(760px,94vw);max-height:84vh;overflow:auto}
+.modal h3{margin-top:0}.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.grow{flex:1}
+.kv{display:grid;grid-template-columns:140px 1fr;gap:6px 12px}.kv div:nth-child(odd){color:var(--muted)}
+.total{font-size:16px;font-weight:700}.notice{background:#fff7ed;border:1px solid #fed7aa;padding:8px 12px;border-radius:8px;font-size:13px}
+.st{padding:2px 8px;border-radius:10px;font-size:12px;font-weight:600;background:#eef2f7}
+.st-접수{background:#dbeafe;color:#1d4ed8}.st-여신확인필요{background:#fee2e2;color:#b91c1c}.st-확인{background:#fef3c7;color:#92400e}
+.st-출고{background:#ede9fe;color:#6d28d9}.st-완료{background:#dcfce7;color:#166534}.st-취소{background:#f3f4f6;color:#6b7280}
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#111827;color:#fff;padding:10px 18px;border-radius:8px;display:none;z-index:99}
+@media(max-width:900px){main{grid-template-columns:1fr}main>aside{position:static;max-height:none}}

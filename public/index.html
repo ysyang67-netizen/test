@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>레진마트 - 사출용 레진 찾기</title><link rel="stylesheet" href="style.css"></head>
+<body>
+<header>
+  <h1>레진마트</h1><span class="muted">사출용 레진 검색 · 추천 · 주문</span>
+  <span class="sp"></span>
+  <span class="who" id="who"></span>
+  <button id="btnOrders" hidden>내 주문</button>
+  <button id="btnCart">장바구니 (<span id="cartCount">0</span>)</button>
+  <button id="btnLogin" class="pri">로그인</button>
+  <button id="btnLogout" hidden>로그아웃</button>
+</header>
+<main>
+  <aside class="card">
+    <h2>원하는 레진 특성</h2>
+    <div class="field"><label>키워드 (품목명/브랜드/특징)</label><input id="keyword" style="width:100%" placeholder="예: 난연, LUPOY, 커넥터"></div>
+    <div class="field"><label>수지 종류</label><div class="chips" id="polymers"></div></div>
+    <div class="field"><label>강화재</label>
+      <select id="filler"><option value="">전체</option><option value="무강화">무강화</option><option value="GF">유리섬유(GF)</option><option value="TD">탈크(TD)</option><option value="MD">미네랄(MD)</option><option value="CF">탄소섬유(CF)</option></select></div>
+    <div class="field"><label>난연 등급 (이상)</label><select id="ul94"><option value="">조건 없음</option></select></div>
+    <div class="field"><label>물성 범위 (최소 / 최대)</label><div id="ranges"></div></div>
+    <div class="field"><label>필요 특징</label><div class="chips" id="features"></div></div>
+    <div class="field"><label>용도</label><select id="application" style="width:100%"><option value="">전체</option></select></div>
+    <div class="field"><label>제조사</label><div class="chips" id="manufacturers"></div></div>
+    <div class="row"><button class="pri grow" id="btnSearch">추천 품목 찾기</button><button id="btnReset">초기화</button></div>
+  </aside>
+  <section class="card">
+    <div class="row" style="margin-bottom:10px"><h2 style="margin:0" class="grow">추천 결과 <span class="muted" id="resultCount"></span></h2>
+      <span class="lock" id="priceNote"></span></div>
+    <div style="overflow:auto"><table>
+      <thead><tr><th>적합도</th><th>제조사 / 품목</th><th>수지</th><th class="num">MI</th><th class="num">인장<br>MPa</th><th class="num">굴곡탄성<br>MPa</th><th class="num">IZOD</th><th class="num">HDT<br>℃</th><th>난연</th><th>조건 충족</th><th class="num">단가(원/kg)</th><th></th></tr></thead>
+      <tbody id="results"><tr><td colspan="12" class="muted">왼쪽에서 조건을 입력하고 '추천 품목 찾기'를 누르세요.</td></tr></tbody>
+    </table></div>
+  </section>
+</main>
+
+<div class="modal-bg" id="mLogin"><div class="modal" style="width:420px">
+  <h3 id="loginTitle">로그인</h3>
+  <div id="loginForm">
+    <div class="field"><label>이메일</label><input id="lEmail" style="width:100%"></div>
+    <div class="field"><label>비밀번호</label><input id="lPw" type="password" style="width:100%"></div>
+    <div id="regFields" hidden>
+      <div class="field"><label>회사명</label><input id="rCompany" style="width:100%"></div>
+      <div class="field"><label>담당자명</label><input id="rName" style="width:100%"></div>
+      <div class="field"><label>연락처</label><input id="rPhone" style="width:100%"></div>
+      <div class="field"><label>사업자등록번호</label><input id="rBiz" style="width:100%"></div>
+    </div>
+    <div class="row"><button class="pri grow" id="btnDoLogin">로그인</button><button id="btnToggleReg">회원가입</button><button data-close>닫기</button></div>
+    <p class="muted" style="font-size:12px">가격은 로그인 후 관리자 승인이 완료된 고객에게만 표시됩니다.</p>
+  </div>
+</div></div>
+
+<div class="modal-bg" id="mDetail"><div class="modal"><div id="detailBody"></div><div class="row" style="margin-top:12px;justify-content:flex-end"><button data-close>닫기</button></div></div></div>
+
+<div class="modal-bg" id="mCart"><div class="modal">
+  <h3>장바구니 / 견적</h3>
+  <div id="cartBody"></div>
+</div></div>
+
+<div class="modal-bg" id="mOrders"><div class="modal"><h3>내 주문</h3><div id="ordersBody"></div><div class="row" style="justify-content:flex-end"><button data-close>닫기</button></div></div></div>
+
+<div class="toast" id="toast"></div>
+<script src="common.js"></script>
+<script src="app.js"></script>
+</body></html>

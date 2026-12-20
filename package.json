@@ -1,0 +1,16 @@
+{
+  "name": "resinmart",
+  "version": "0.1.0",
+  "private": true,
+  "description": "레진마트 - 사출용 레진 검색/추천, 고객별 가격, 주문 관리",
+  "main": "server/index.js",
+  "scripts": {
+    "start": "node --no-warnings server/index.js",
+    "import": "node --no-warnings server/import-cli.js",
+    "test": "node --no-warnings --test test/*.test.js"
+  },
+  "engines": { "node": ">=22.5" },
+  "dependencies": {
+    "express": "^5.1.0"
+  }
+}
