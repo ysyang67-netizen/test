@@ -44,18 +44,17 @@ const scoreColor = s => s >= 90 ? '#0f9d58' : s >= 70 ? '#65a30d' : s >= 50 ? '#
 async function search() {
   const r = await api('/api/recommend', { method: 'POST', body: criteria() });
   lastItems = r.items;
-  $('#resultCount').textContent = `(${r.count}건 중 상위 ${r.items.length})`;
-  $('#priceNote').textContent = r.priceVisible ? '귀사 적용 단가 (VAT 별도)' : !me ? '🔒 가격은 로그인 후 확인 가능' : '🔒 관리자 승인 후 가격이 표시됩니다';
-  $('#results').innerHTML = r.items.length ? r.items.map(g => `<tr>
+  $('#resultCount').textContent = r.count > r.items.length ? `(조건 해당 ${r.count}건 중 적합도 상위 ${r.items.length}개)` : `(${r.items.length}건)`;
+  $('#priceNote').textContent = r.priceVisible ? '품목을 클릭하면 귀사 적용 단가를 볼 수 있습니다' : !me ? '🔒 품목 클릭 시 단가는 로그인 후 확인 가능' : '🔒 관리자 승인 후 단가가 표시됩니다';
+  $('#results').innerHTML = r.items.length ? r.items.map(g => `<tr class="pick" onclick="if(!event.target.closest('button'))showDetail(${g.id})" title="클릭하면 상세 물성과 단가를 볼 수 있습니다">
     <td><span class="score" style="background:${scoreColor(g.score)}">${g.score}</span></td>
     <td><b>${esc(g.grade)}</b><br><span class="muted">${esc(g.manufacturer)} ${esc(g.brand || '')}</span></td>
     <td>${esc(g.polymer)}${g.filler ? `<br><span class="badge">${esc(g.filler)}</span>` : ''}</td>
     <td class="num">${num(g.mfi)}</td><td class="num">${num(g.tensile_strength)}</td><td class="num">${num(g.flexural_modulus)}</td>
     <td class="num">${num(g.izod_impact)}</td><td class="num">${num(g.hdt)}</td><td>${esc(g.ul94 || '-')}</td>
     <td>${g.checks.map(c => `<span class="badge ${c.ok === true ? 'ok' : c.ok === false ? 'no' : 'na'}" title="${c.value != null ? '값: ' + c.value : ''}">${esc(c.label)}${c.ok === null ? ' ?' : ''}</span>`).join('') || '<span class="muted">-</span>'}</td>
-    <td class="num">${g.price != null ? `<span class="price">${won(g.price)}</span>` : '<span class="lock">🔒</span>'}</td>
     <td style="white-space:nowrap"><button class="sm" onclick="showDetail(${g.id})">상세</button> <button class="sm pri" onclick="addCart(${g.id})">담기</button></td>
-  </tr>`).join('') : '<tr><td colspan="12" class="muted">조건에 맞는 품목이 없습니다. 조건을 완화해 보세요.</td></tr>';
+  </tr>`).join('') : '<tr><td colspan="11" class="muted">조건에 맞는 품목이 없습니다. 조건을 완화해 보세요.</td></tr>';
 }
 
 async function showDetail(id) {

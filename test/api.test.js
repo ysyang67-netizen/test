@@ -20,7 +20,10 @@ test('비로그인 사용자는 가격을 볼 수 없다', async () => {
   const { server, call } = await setup();
   const r = await call('/api/recommend', { method: 'POST', body: {} });
   assert.ok(r.json.items.length > 0);
-  assert.ok(r.json.items.every(i => i.price === null && !('base_price' in i)));
+  assert.ok(r.json.items.length <= 5, '추천은 최대 5개');
+  assert.ok(r.json.items.every(i => !('price' in i) && !('base_price' in i)), '목록에는 단가 없음');
+  const d = await call('/api/grades/' + r.json.items[0].id);
+  assert.equal(d.json.price, null);
   assert.equal((await call('/api/quote', { method: 'POST', body: { items: [] } })).status, 401);
   server.close();
 });
@@ -38,6 +41,9 @@ test('고객별 가격: 등급할인, 개별조정, 수량할인, 특별단가',
   const { db, server, call, login } = await setup();
   const c = await login('demo@customer.local', 'demo1234');   // A등급 5%
   const g = db.prepare("SELECT * FROM grades WHERE grade='SA-100'").get();   // 기준가 2550
+  const list = await call('/api/recommend', { method: 'POST', cookie: c, body: {} });
+  assert.ok(list.json.items.length === 5 && list.json.items.every(i => !('price' in i)));
+  assert.equal((await call('/api/grades/' + g.id, { cookie: c })).json.price, Math.round(2550 * 0.95));
   let q = await call('/api/quote', { method: 'POST', cookie: c, body: { items: [{ grade_id: g.id, qty_kg: 500 }] } });
   assert.equal(q.json.lines[0].unit_price, Math.round(2550 * 0.95));
   q = await call('/api/quote', { method: 'POST', cookie: c, body: { items: [{ grade_id: g.id, qty_kg: 5000 }] } });   // 수량할인 2%
@@ -60,7 +66,7 @@ test('미승인 고객은 가격 불가, 주문은 관리자 화면에 나타나
   const n = await login('new@x.com', 'password1');
   assert.equal((await call('/api/quote', { method: 'POST', cookie: n, body: { items: [] } })).status, 403);
   const r = await call('/api/recommend', { method: 'POST', cookie: n, body: {} });
-  assert.ok(r.json.items.every(i => i.price === null));
+  assert.equal((await call('/api/grades/' + r.json.items[0].id, { cookie: n })).json.price, null);
 
   const c = await login('demo@customer.local', 'demo1234');
   const g = db.prepare("SELECT * FROM grades WHERE grade='SC-1100'").get();

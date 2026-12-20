@@ -71,7 +71,7 @@ const MOCK = (() => {
     if (p === '/api/meta') { const act = S.grades.filter(g => g.active), uniq = a => [...new Set(a.filter(Boolean))].sort();
       const list = k => uniq(act.flatMap(g => (g[k] || '').split(',').map(s => s.trim())));
       return { polymers: uniq(act.map(g => g.polymer)), manufacturers: uniq(act.map(g => g.manufacturer)), features: list('features'), applications: list('applications'), props: PROPS, ul94: ['HB', 'V-2', 'V-1', 'V-0', '5VA'] }; }
-    if (p === '/api/recommend') { const x = recommend(fakeDb, body || {}, 30); return { count: x.count, items: x.items.map(g => strip(me, g)), priceVisible: !!me?.approved }; }
+    if (p === '/api/recommend') { const x = recommend(fakeDb, body || {}, 5); return { count: x.count, items: x.items.map(({ base_price, ...g }) => g), priceVisible: !!me?.approved }; }
     if ((r = m(/^\/api\/grades\/(\d+)$/))) { const g = fakeDb.prepare('FROM grades').get(+r[0]); if (!g) err(404, '품목을 찾을 수 없습니다.'); return strip(me, g); }
     // 견적/주문
     if (p === '/api/quote') { need(); const x = quote(fakeDb, me, body.items || []); x.lines.forEach(l => delete l.basis); return x; }

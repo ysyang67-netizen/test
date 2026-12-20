@@ -7,6 +7,8 @@ const { unitPrice, quote } = require('./pricing');
 const { importCsv, normalizeRow, upsertGrade, COLUMNS } = require('./importer');
 const { toCsv } = require('./csv');
 
+const RECOMMEND_LIMIT = 5;
+
 function createApp(db) {
   const app = express();
   app.use(express.json({ limit: '20mb' }));
@@ -64,8 +66,9 @@ function createApp(db) {
   });
 
   app.post('/api/recommend', wrap((req, res) => {
-    const r = recommend(db, req.body || {}, Math.min(Number(req.query.limit) || 30, 200));
-    res.json({ count: r.count, items: r.items.map(g => withPrice(req, g)), priceVisible: !!canSeePrice(req.user) });
+    // 추천 목록은 최대 5개, 단가는 포함하지 않음 (품목 상세 조회 시에만 단가 제공)
+    const r = recommend(db, req.body || {}, RECOMMEND_LIMIT);
+    res.json({ count: r.count, items: r.items.map(({ base_price, ...g }) => g), priceVisible: !!canSeePrice(req.user) });
   }));
 
   app.get('/api/grades/:id', wrap((req, res) => {
