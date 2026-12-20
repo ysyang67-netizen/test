@@ -1,0 +1,36 @@
+# 데모(demo/)를 GitHub Pages에 배포 → 안드로이드 Chrome에서 "앱 설치" 가능
+name: Deploy demo to GitHub Pages
+on:
+  push:
+    branches: [claude/friendly-pascal-yz61s8]
+    paths: ['demo/**', 'public/**', 'server/**', 'data/**', '.github/workflows/pages.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: true
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Build demo
+        run: |
+          node demo/build.js
+          mkdir -p _site/icons
+          cp demo/index.html demo/manifest.webmanifest demo/sw.js _site/
+          cp demo/icons/*.png _site/icons/
+      - uses: actions/configure-pages@v5
+        with: { enablement: true }
+      - uses: actions/upload-pages-artifact@v3
+        with: { path: _site }
+      - id: deployment
+        uses: actions/deploy-pages@v4
