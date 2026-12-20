@@ -1,0 +1,865 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>레진마트 데모</title>
+<meta name="claude:search" content="사출용 레진(플라스틱 원료)을 원하는 물성으로 검색하고 적합도 순으로 추천받는 쇼핑몰형 웹 앱 데모입니다. 로그인한 고객에게만 고객별 단가가 보이고, 장바구니에서 견적과 주문을 할 수 있습니다. 관리자 화면에서는 주문 처리, 고객 등급·여신, 가격 정책, 물성표 CSV 등록을 합니다. 가상 샘플 데이터로 브라우저 안에서만 동작합니다.">
+<style>:root{--bg:#f5f7fa;--card:#fff;--line:#e3e8ef;--text:#1f2937;--muted:#6b7280;--pri:#a50034;--pri2:#7d0027;--ok:#0f9d58;--warn:#d97706;--bad:#dc2626}
+*{box-sizing:border-box}body{margin:0;font-family:'Pretendard','Apple SD Gothic Neo','Malgun Gothic',system-ui,sans-serif;background:var(--bg);color:var(--text);font-size:14px}
+header{background:#fff;border-bottom:1px solid var(--line);padding:12px 24px;display:flex;align-items:center;gap:16px;position:sticky;top:0;z-index:10}
+header h1{margin:0;font-size:20px;color:var(--pri)}header .sp{flex:1}header .who{color:var(--muted)}
+button{font:inherit;border:1px solid var(--line);background:#fff;border-radius:6px;padding:7px 12px;cursor:pointer}
+button.pri{background:var(--pri);border-color:var(--pri);color:#fff}button.pri:hover{background:var(--pri2)}
+button.sm{padding:4px 8px;font-size:12px}button:disabled{opacity:.5;cursor:default}
+input,select,textarea{font:inherit;border:1px solid var(--line);border-radius:6px;padding:6px 8px;background:#fff}
+main{display:grid;grid-template-columns:340px 1fr;gap:20px;padding:20px 24px;max-width:1500px;margin:auto;align-items:start}
+main>aside{position:sticky;top:76px;max-height:calc(100vh - 96px);overflow:auto}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px}
+.card h2{font-size:15px;margin:0 0 12px}
+.field{margin-bottom:12px}.field>label{display:block;font-weight:600;font-size:12px;color:var(--muted);margin-bottom:6px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}.chip{border:1px solid var(--line);border-radius:14px;padding:3px 10px;cursor:pointer;user-select:none;font-size:12px;background:#fff}
+.chip.on{background:var(--pri);border-color:var(--pri);color:#fff}
+.range{display:grid;grid-template-columns:90px 1fr 1fr;gap:6px;align-items:center;margin-bottom:6px;font-size:12px}.range input{width:100%}
+table{width:100%;border-collapse:collapse}th,td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{font-size:12px;color:var(--muted);font-weight:600;background:#fafbfc}td.num,th.num{text-align:right}
+.score{display:inline-block;min-width:44px;text-align:center;border-radius:12px;padding:2px 8px;color:#fff;font-weight:700;font-size:12px}
+.badge{display:inline-block;border-radius:4px;padding:1px 6px;font-size:11px;margin:1px;background:#eef2f7;color:#374151}
+.badge.ok{background:#e6f4ea;color:var(--ok)}.badge.no{background:#fde8e8;color:var(--bad)}.badge.na{background:#f3f4f6;color:var(--muted)}
+.price{font-weight:700;color:var(--pri)}.muted{color:var(--muted)}.lock{color:var(--muted);font-size:12px}
+.modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.4);display:none;align-items:flex-start;justify-content:center;padding-top:60px;z-index:50}
+.modal-bg.show{display:flex}.modal{background:#fff;border-radius:12px;padding:20px;width:min(760px,94vw);max-height:84vh;overflow:auto}
+.modal h3{margin-top:0}.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.grow{flex:1}
+.kv{display:grid;grid-template-columns:140px 1fr;gap:6px 12px}.kv div:nth-child(odd){color:var(--muted)}
+.total{font-size:16px;font-weight:700}.notice{background:#fff7ed;border:1px solid #fed7aa;padding:8px 12px;border-radius:8px;font-size:13px}
+.st{padding:2px 8px;border-radius:10px;font-size:12px;font-weight:600;background:#eef2f7}
+.st-접수{background:#dbeafe;color:#1d4ed8}.st-여신확인필요{background:#fee2e2;color:#b91c1c}.st-확인{background:#fef3c7;color:#92400e}
+.st-출고{background:#ede9fe;color:#6d28d9}.st-완료{background:#dcfce7;color:#166534}.st-취소{background:#f3f4f6;color:#6b7280}
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#111827;color:#fff;padding:10px 18px;border-radius:8px;display:none;z-index:99}
+@media(max-width:900px){main{grid-template-columns:1fr}main>aside{position:static;max-height:none}}
+
+#demobar{background:#1f2937;color:#fff;padding:8px 24px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:13px}
+#demobar button{background:transparent;color:#fff;border-color:#4b5563}#demobar button.on{background:#fff;color:#1f2937}
+#demobar .sp{flex:1}#demobar code{background:#374151;padding:1px 6px;border-radius:4px}
+main.admin{display:block}.tabs{display:flex;gap:4px;margin-bottom:16px;flex-wrap:wrap}.tabs button.on{background:var(--pri);color:#fff;border-color:var(--pri)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin-bottom:16px}.stats .card b{font-size:22px;display:block}
+td input,td select{width:100%;min-width:60px}#viewAdmin #tab-pricing>div{grid-template-columns:repeat(auto-fit,minmax(320px,1fr))!important}</style></head><body>
+<div id="demobar"><b>데모 모드</b><span>가상 데이터 · 이 브라우저 안에서만 동작</span>
+<button id="vC" class="on" onclick="showView('c')">고객 화면</button><button id="vA" onclick="showView('a')">관리자 화면</button>
+<span class="sp"></span><span>고객 <code>demo@customer.local / demo1234</code> · 관리자 <code>admin@resinmart.local / admin1234!</code></span>
+<button onclick="MOCK.reset();location.hash='';location.reload()">데모 초기화</button></div>
+<div id="viewCustomer">
+<header>
+  <h1>레진마트</h1><span class="muted">사출용 레진 검색 · 추천 · 주문</span>
+  <span class="sp"></span>
+  <span class="who" id="who"></span>
+  <button id="btnOrders" hidden>내 주문</button>
+  <button id="btnCart">장바구니 (<span id="cartCount">0</span>)</button>
+  <button id="btnLogin" class="pri">로그인</button>
+  <button id="btnLogout" hidden>로그아웃</button>
+</header>
+<main>
+  <aside class="card">
+    <h2>원하는 레진 특성</h2>
+    <div class="field"><label>키워드 (품목명/브랜드/특징)</label><input id="keyword" style="width:100%" placeholder="예: 난연, LUPOY, 커넥터"></div>
+    <div class="field"><label>수지 종류</label><div class="chips" id="polymers"></div></div>
+    <div class="field"><label>강화재</label>
+      <select id="filler"><option value="">전체</option><option value="무강화">무강화</option><option value="GF">유리섬유(GF)</option><option value="TD">탈크(TD)</option><option value="MD">미네랄(MD)</option><option value="CF">탄소섬유(CF)</option></select></div>
+    <div class="field"><label>난연 등급 (이상)</label><select id="ul94"><option value="">조건 없음</option></select></div>
+    <div class="field"><label>물성 범위 (최소 / 최대)</label><div id="ranges"></div></div>
+    <div class="field"><label>필요 특징</label><div class="chips" id="features"></div></div>
+    <div class="field"><label>용도</label><select id="application" style="width:100%"><option value="">전체</option></select></div>
+    <div class="field"><label>제조사</label><div class="chips" id="manufacturers"></div></div>
+    <div class="row"><button class="pri grow" id="btnSearch">추천 품목 찾기</button><button id="btnReset">초기화</button></div>
+  </aside>
+  <section class="card">
+    <div class="row" style="margin-bottom:10px"><h2 style="margin:0" class="grow">추천 결과 <span class="muted" id="resultCount"></span></h2>
+      <span class="lock" id="priceNote"></span></div>
+    <div style="overflow:auto"><table>
+      <thead><tr><th>적합도</th><th>제조사 / 품목</th><th>수지</th><th class="num">MI</th><th class="num">인장<br>MPa</th><th class="num">굴곡탄성<br>MPa</th><th class="num">IZOD</th><th class="num">HDT<br>℃</th><th>난연</th><th>조건 충족</th><th class="num">단가(원/kg)</th><th></th></tr></thead>
+      <tbody id="results"><tr><td colspan="12" class="muted">왼쪽에서 조건을 입력하고 '추천 품목 찾기'를 누르세요.</td></tr></tbody>
+    </table></div>
+  </section>
+</main>
+
+<div class="modal-bg" id="mLogin"><div class="modal" style="width:420px">
+  <h3 id="loginTitle">로그인</h3>
+  <div id="loginForm">
+    <div class="field"><label>이메일</label><input id="lEmail" style="width:100%"></div>
+    <div class="field"><label>비밀번호</label><input id="lPw" type="password" style="width:100%"></div>
+    <div id="regFields" hidden>
+      <div class="field"><label>회사명</label><input id="rCompany" style="width:100%"></div>
+      <div class="field"><label>담당자명</label><input id="rName" style="width:100%"></div>
+      <div class="field"><label>연락처</label><input id="rPhone" style="width:100%"></div>
+      <div class="field"><label>사업자등록번호</label><input id="rBiz" style="width:100%"></div>
+    </div>
+    <div class="row"><button class="pri grow" id="btnDoLogin">로그인</button><button id="btnToggleReg">회원가입</button><button data-close>닫기</button></div>
+    <p class="muted" style="font-size:12px">가격은 로그인 후 관리자 승인이 완료된 고객에게만 표시됩니다.</p>
+  </div>
+</div></div>
+
+<div class="modal-bg" id="mDetail"><div class="modal"><div id="detailBody"></div><div class="row" style="margin-top:12px;justify-content:flex-end"><button data-close>닫기</button></div></div></div>
+
+<div class="modal-bg" id="mCart"><div class="modal">
+  <h3>장바구니 / 견적</h3>
+  <div id="cartBody"></div>
+</div></div>
+
+<div class="modal-bg" id="mOrders"><div class="modal"><h3>내 주문</h3><div id="ordersBody"></div><div class="row" style="justify-content:flex-end"><button data-close>닫기</button></div></div></div>
+
+
+
+
+</div>
+<div id="viewAdmin" hidden>
+<header><h1>레진마트 관리자</h1><span class="sp"></span><span class="who" id="awho"></span></header>
+<main class="admin">
+  <div id="loginBox" class="card" style="max-width:380px;margin:40px auto" hidden>
+    <h2>관리자 로그인</h2>
+    <div class="field"><label>이메일</label><input id="aEmail" style="width:100%"></div>
+    <div class="field"><label>비밀번호</label><input id="aPw" type="password" style="width:100%"></div>
+    <button class="pri" id="btnALogin">로그인</button>
+  </div>
+  <div id="app" hidden>
+    <div class="stats">
+      <div class="card"><span class="muted">신규/확인필요 주문</span><b id="sNew">-</b></div>
+      <div class="card"><span class="muted">승인 대기 고객</span><b id="sUsers">-</b></div>
+      <div class="card"><span class="muted">등록 품목</span><b id="sGrades">-</b></div>
+      <div class="card"><span class="muted">이번 달 주문액 (VAT 포함)</span><b id="sSales">-</b></div>
+    </div>
+    <div class="tabs">
+      <button data-tab="orders" class="on">주문 처리</button><button data-tab="users">고객 / 등급</button>
+      <button data-tab="pricing">가격 정책</button><button data-tab="grades">품목 / 물성표</button>
+    </div>
+    <section class="card" id="tab-orders"></section>
+    <section class="card" id="tab-users" hidden></section>
+    <section class="card" id="tab-pricing" hidden></section>
+    <section class="card" id="tab-grades" hidden></section>
+  </div>
+</main>
+
+
+
+</div>
+<div class="toast" id="toast"></div>
+<script>
+var __mods={},__cache={};function __require(n){if(__cache[n])return __cache[n].exports;var m={exports:{}};__cache[n]=m;__mods[n](m,m.exports,__require);return m.exports}
+__mods["./csv"]=function(module,exports,require){
+// 따옴표/줄바꿈을 지원하는 간단한 CSV 파서
+function parseCsv(text) {
+  text = text.replace(/^\uFEFF/, '');
+  const rows = []; let row = []; let field = ''; let q = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (q) {
+      if (c === '"') { if (text[i + 1] === '"') { field += '"'; i++; } else q = false; }
+      else field += c;
+    } else if (c === '"') q = true;
+    else if (c === ',') { row.push(field); field = ''; }
+    else if (c === '\n' || c === '\r') {
+      if (c === '\r' && text[i + 1] === '\n') i++;
+      row.push(field); field = '';
+      if (row.some(v => v.trim() !== '')) rows.push(row);
+      row = [];
+    } else field += c;
+  }
+  row.push(field);
+  if (row.some(v => v.trim() !== '')) rows.push(row);
+  if (!rows.length) return [];
+  const header = rows[0].map(h => h.trim());
+  return rows.slice(1).map(r => Object.fromEntries(header.map((h, i) => [h, (r[i] ?? '').trim()])));
+}
+
+function toCsv(rows, columns) {
+  const esc = v => { const s = v == null ? '' : String(v); return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
+  return '\uFEFF' + [columns.join(','), ...rows.map(r => columns.map(c => esc(r[c])).join(','))].join('\n');
+}
+
+module.exports = { parseCsv, toCsv };
+
+};
+__mods["./importer"]=function(module,exports,require){
+// 물성표 데이터 가져오기 (CSV). 같은 제조사+품목명이면 갱신(upsert)
+const { parseCsv } = require('./csv');
+
+const COLUMNS = ['manufacturer','brand','grade','polymer','filler','process','mfi','mfi_condition','density',
+  'tensile_strength','elongation','flexural_modulus','izod_impact','izod_unit','hdt','hdt_condition','ul94',
+  'ul94_thickness','features','applications','color','datasheet_url','source','base_price','moq_kg','active'];
+const NUMERIC = new Set(['mfi','density','tensile_strength','elongation','flexural_modulus','izod_impact','hdt','base_price','moq_kg','active']);
+
+// 한글 헤더도 허용
+const ALIASES = {
+  '제조사':'manufacturer','브랜드':'brand','품목':'grade','품목명':'grade','그레이드':'grade','수지':'polymer','수지종류':'polymer',
+  '강화재':'filler','가공법':'process','MI':'mfi','용융지수':'mfi','MI조건':'mfi_condition','비중':'density','밀도':'density',
+  '인장강도':'tensile_strength','신율':'elongation','굴곡탄성률':'flexural_modulus','충격강도':'izod_impact','IZOD':'izod_impact',
+  '충격단위':'izod_unit','열변형온도':'hdt','HDT':'hdt','HDT조건':'hdt_condition','난연':'ul94','UL94':'ul94','난연두께':'ul94_thickness',
+  '특징':'features','용도':'applications','색상':'color','물성표URL':'datasheet_url','출처':'source','기준가':'base_price',
+  '최소주문량':'moq_kg','사용':'active'
+};
+
+function normalizeRow(raw) {
+  const r = {};
+  for (const [k, v] of Object.entries(raw)) {
+    const key = COLUMNS.includes(k) ? k : ALIASES[k] || ALIASES[k.replace(/\s|\(.*\)/g, '')];
+    if (!key) continue;
+    if (NUMERIC.has(key)) {
+      const n = v === '' ? null : Number(String(v).replace(/[,\s]/g, ''));
+      r[key] = Number.isFinite(n) ? n : null;
+    } else r[key] = v === '' ? null : v;
+  }
+  if (r.ul94) r.ul94 = r.ul94.toUpperCase().replace(/^V(\d)$/, 'V-$1');
+  if (r.polymer) r.polymer = r.polymer.toUpperCase();
+  return r;
+}
+
+function upsertGrade(db, r) {
+  const cols = COLUMNS.filter(c => r[c] !== undefined);
+  const placeholders = cols.map(() => '?').join(',');
+  const updates = cols.filter(c => c !== 'manufacturer' && c !== 'grade').map(c => `${c}=excluded.${c}`);
+  updates.push("updated_at=datetime('now','localtime')");
+  const sql = `INSERT INTO grades (${cols.join(',')}) VALUES (${placeholders})
+               ON CONFLICT(manufacturer, grade) DO UPDATE SET ${updates.join(',')}`;
+  return db.prepare(sql).run(...cols.map(c => r[c] ?? null));
+}
+
+function importCsv(db, text) {
+  const rows = parseCsv(text);
+  let inserted = 0, updated = 0; const errors = [];
+  db.exec('BEGIN');
+  try {
+    rows.forEach((raw, i) => {
+      const r = normalizeRow(raw);
+      if (!r.manufacturer || !r.grade || !r.polymer) {
+        errors.push(`${i + 2}행: 제조사/품목명/수지종류는 필수입니다.`); return;
+      }
+      const exists = db.prepare('SELECT 1 FROM grades WHERE manufacturer=? AND grade=?').get(r.manufacturer, r.grade);
+      upsertGrade(db, r);
+      exists ? updated++ : inserted++;
+    });
+    db.exec('COMMIT');
+  } catch (e) { db.exec('ROLLBACK'); throw e; }
+  return { total: rows.length, inserted, updated, errors };
+}
+
+module.exports = { importCsv, normalizeRow, upsertGrade, COLUMNS };
+
+};
+__mods["./recommend"]=function(module,exports,require){
+// 원하는 특성을 입력하면 적합도 점수로 품목을 추천
+const UL94_RANK = { HB: 1, 'V-2': 2, 'V-1': 3, 'V-0': 4, '5VB': 5, '5VA': 6 };
+
+const PROPS = {
+  mfi: { label: 'MI', unit: 'g/10min' },
+  density: { label: '비중', unit: '' },
+  tensile_strength: { label: '인장강도', unit: 'MPa' },
+  elongation: { label: '신율', unit: '%' },
+  flexural_modulus: { label: '굴곡탄성률', unit: 'MPa' },
+  izod_impact: { label: 'IZOD 충격', unit: 'kJ/m²' },
+  hdt: { label: '열변형온도', unit: '℃' },
+};
+
+const splitList = s => String(s || '').split(/[,/·;]/).map(x => x.trim()).filter(Boolean);
+
+function rangeScore(v, min, max) {
+  if (v == null) return { score: 0.4, ok: null };
+  let dist = 0;
+  if (min != null && v < min) dist = (min - v) / Math.max(Math.abs(min), 1e-9);
+  if (max != null && v > max) dist = (v - max) / Math.max(Math.abs(max), 1e-9);
+  if (dist === 0) return { score: 1, ok: true };
+  return { score: Math.max(0, 1 - dist * 2), ok: false };   // 50% 벗어나면 0점
+}
+
+/**
+ * criteria = {
+ *   polymers: ['PP','ABS'], filler: 'GF', manufacturers: [...], keyword: '...',
+ *   ranges: { mfi: {min,max,weight}, ... },
+ *   ul94_min: 'V-0', features: ['내열','고광택'], application: '자동차'
+ * }
+ */
+function recommend(db, criteria = {}, limit = 30) {
+  let rows = db.prepare('SELECT * FROM grades WHERE active=1').all();
+  const polys = (criteria.polymers || []).map(p => p.toUpperCase());
+  if (polys.length) rows = rows.filter(r => polys.some(p => r.polymer.toUpperCase() === p || r.polymer.toUpperCase().includes(p)));
+  if (criteria.manufacturers?.length) rows = rows.filter(r => criteria.manufacturers.includes(r.manufacturer));
+  if (criteria.filler) {
+    const f = criteria.filler.toUpperCase();
+    rows = rows.filter(r => f === '무강화' ? !r.filler : (r.filler || '').toUpperCase().includes(f));
+  }
+  if (criteria.ul94_min && UL94_RANK[criteria.ul94_min]) {
+    const need = UL94_RANK[criteria.ul94_min];
+    rows = rows.filter(r => (UL94_RANK[r.ul94] || 0) >= need);
+  }
+  if (criteria.keyword) {
+    const k = criteria.keyword.toLowerCase();
+    rows = rows.filter(r => [r.grade, r.brand, r.manufacturer, r.polymer, r.features, r.applications]
+      .some(x => (x || '').toLowerCase().includes(k)));
+  }
+
+  const ranges = Object.entries(criteria.ranges || {})
+    .filter(([k, v]) => PROPS[k] && v && (v.min != null && v.min !== '' || v.max != null && v.max !== ''))
+    .map(([k, v]) => [k, { min: v.min === '' || v.min == null ? null : Number(v.min),
+                           max: v.max === '' || v.max == null ? null : Number(v.max), weight: Number(v.weight) || 1 }]);
+  const feats = criteria.features || [];
+  const app = (criteria.application || '').trim();
+
+  const results = rows.map(r => {
+    let total = 0, wsum = 0; const checks = [];
+    for (const [k, c] of ranges) {
+      const s = rangeScore(r[k], c.min, c.max);
+      total += s.score * c.weight; wsum += c.weight;
+      checks.push({ key: k, label: PROPS[k].label, value: r[k], min: c.min, max: c.max, ok: s.ok });
+    }
+    const rFeats = splitList(r.features);
+    for (const f of feats) {
+      const ok = rFeats.some(x => x.includes(f) || f.includes(x));
+      total += ok ? 1 : 0; wsum += 1;
+      checks.push({ key: 'feature', label: `특징: ${f}`, ok });
+    }
+    if (app) {
+      const ok = (r.applications || '').includes(app);
+      total += ok ? 1 : 0; wsum += 1;
+      checks.push({ key: 'application', label: `용도: ${app}`, ok });
+    }
+    const score = wsum ? Math.round((total / wsum) * 100) : 100;
+    return { ...r, score, checks };
+  });
+  results.sort((a, b) => b.score - a.score || a.manufacturer.localeCompare(b.manufacturer) || a.grade.localeCompare(b.grade));
+  return { count: results.length, items: results.slice(0, limit) };
+}
+
+module.exports = { recommend, UL94_RANK, PROPS };
+
+};
+__mods["./pricing"]=function(module,exports,require){
+// 고객별 가격 계산
+// 우선순위: ① 고객x품목 특별단가 → ② 기준가 × (1 - 등급할인%) × (1 + 고객별조정%)
+// 이후 수량 구간 할인 적용 (특별단가에도 적용할지는 APPLY_QTY_TO_SPECIAL 로 결정)
+const APPLY_QTY_TO_SPECIAL = false;
+
+function qtyDiscount(db, qtyKg) {
+  const row = db.prepare('SELECT discount_pct FROM qty_breaks WHERE min_kg<=? ORDER BY min_kg DESC LIMIT 1').get(qtyKg);
+  return row ? row.discount_pct : 0;
+}
+
+function unitPrice(db, user, grade, qtyKg = 0) {
+  if (grade.base_price == null) return { available: false, reason: '가격 문의' };
+  const today = new Date().toISOString().slice(0, 10);
+  const sp = db.prepare(`SELECT price FROM special_prices WHERE user_id=? AND grade_id=?
+                         AND (valid_until IS NULL OR valid_until='' OR valid_until>=?)`).get(user.id, grade.id, today);
+  const tier = user.tier_code ? db.prepare('SELECT * FROM price_tiers WHERE code=?').get(user.tier_code) : null;
+  const tierPct = tier ? tier.discount_pct : 0;
+  const qPct = qtyDiscount(db, qtyKg);
+  let price, basis;
+  if (sp) {
+    price = sp.price * (APPLY_QTY_TO_SPECIAL ? 1 - qPct / 100 : 1);
+    basis = { type: 'special', special: sp.price, qtyPct: APPLY_QTY_TO_SPECIAL ? qPct : 0 };
+  } else {
+    price = grade.base_price * (1 - tierPct / 100) * (1 + (user.adjust_pct || 0) / 100) * (1 - qPct / 100);
+    basis = { type: 'formula', base: grade.base_price, tierPct, adjustPct: user.adjust_pct || 0, qtyPct: qPct };
+  }
+  return { available: true, unit_price: Math.round(price), basis };
+}
+
+function quote(db, user, items) {
+  const lines = [];
+  for (const it of items) {
+    const qty = Number(it.qty_kg);
+    if (!(qty > 0)) throw new Error('수량(kg)을 올바르게 입력하세요.');
+    const g = db.prepare('SELECT * FROM grades WHERE id=? AND active=1').get(Number(it.grade_id));
+    if (!g) throw new Error(`품목을 찾을 수 없습니다 (id=${it.grade_id})`);
+    if (g.moq_kg && qty < g.moq_kg) throw new Error(`${g.grade}: 최소 주문량은 ${g.moq_kg}kg 입니다.`);
+    const p = unitPrice(db, user, g, qty);
+    if (!p.available) throw new Error(`${g.grade}: 가격 미등록 품목입니다. 별도 문의 바랍니다.`);
+    lines.push({ grade_id: g.id, label: `${g.manufacturer} ${g.grade} (${g.polymer})`, qty_kg: qty,
+                 unit_price: p.unit_price, amount: Math.round(p.unit_price * qty), basis: p.basis });
+  }
+  const supply = lines.reduce((s, l) => s + l.amount, 0);
+  const vat = Math.round(supply * 0.1);
+  return { lines, supply_amount: supply, vat, total: supply + vat };
+}
+
+module.exports = { unitPrice, quote, qtyDiscount };
+
+};
+var SAMPLE_CSV="manufacturer,brand,grade,polymer,filler,process,mfi,mfi_condition,density,tensile_strength,elongation,flexural_modulus,izod_impact,izod_unit,hdt,hdt_condition,ul94,ul94_thickness,features,applications,color,datasheet_url,source,base_price,moq_kg,active\n샘플화학A,SAMPLE-PP,SP-H110,PP,,사출,12,230℃/2.16kg,0.90,34,200,1500,4,kJ/m2,95,0.45MPa,HB,1.6mm,\"범용,고유동\",\"생활용품,포장용기\",Natural,,데모용 가상 데이터,1750,25,1\n샘플화학A,SAMPLE-PP,SP-B330,PP,,사출,30,230℃/2.16kg,0.90,25,300,1100,10,kJ/m2,85,0.45MPa,HB,1.6mm,\"고유동,내충격\",\"가전 부품,자동차 내장\",Natural,,데모용 가상 데이터,1820,25,1\n샘플화학A,SAMPLE-PP,SP-T20,PP,TD20,사출,15,230℃/2.16kg,1.05,30,30,2400,5,kJ/m2,110,0.45MPa,HB,1.6mm,\"고강성,치수안정성\",\"가전 하우징,자동차 내장\",Natural,,데모용 가상 데이터,1950,25,1\n샘플화학A,SAMPLE-ABS,SA-100,ABS,,사출,20,220℃/10kg,1.04,45,25,2300,22,kJ/m2,85,1.80MPa,HB,1.6mm,\"범용,고광택\",\"가전 하우징,OA기기,완구\",Natural,,데모용 가상 데이터,2550,25,1\n샘플화학A,SAMPLE-ABS,SA-HR400,ABS,,사출,8,220℃/10kg,1.04,42,30,2100,35,kJ/m2,82,1.80MPa,HB,1.6mm,\"내충격,범용\",\"자동차 내장,가전 부품\",Natural,,데모용 가상 데이터,2650,25,1\n샘플화학A,SAMPLE-ABS,SA-HT700,ABS,,사출,6,220℃/10kg,1.05,48,15,2400,18,kJ/m2,100,1.80MPa,HB,1.6mm,\"내열,고강성\",\"자동차 내장,가전 부품\",Natural,,데모용 가상 데이터,2850,25,1\n샘플화학A,SAMPLE-ABS,SA-FR500,ABS,,사출,25,220℃/10kg,1.18,40,10,2200,12,kJ/m2,80,1.80MPa,V-0,1.5mm,\"난연,할로겐계\",\"전기전자,OA기기,어댑터\",Natural,,데모용 가상 데이터,3300,25,1\n샘플화학A,SAMPLE-PC,SC-1100,PC,,사출,10,300℃/1.2kg,1.20,62,110,2350,70,kJ/m2,128,1.80MPa,V-2,1.5mm,\"투명,내충격,내열\",\"조명 커버,전기전자,자동차 내장\",Clear,,데모용 가상 데이터,3950,25,1\n샘플화학A,SAMPLE-PC,SC-FR900,PC,,사출,15,300℃/1.2kg,1.21,63,90,2400,55,kJ/m2,125,1.80MPa,V-0,1.5mm,\"난연,비할로겐,내충격\",\"전기전자,충전기,배터리 하우징\",Natural,,데모용 가상 데이터,4600,25,1\n샘플화학A,SAMPLE-PC/ABS,SCA-5000,PC/ABS,,사출,18,260℃/5kg,1.14,55,60,2300,50,kJ/m2,105,1.80MPa,HB,1.6mm,\"내충격,내열,도장성\",\"자동차 내장,노트북 하우징\",Natural,,데모용 가상 데이터,4100,25,1\n샘플화학A,SAMPLE-PC/ABS,SCA-FR5500,PC/ABS,,사출,22,260℃/5kg,1.18,58,40,2600,40,kJ/m2,95,1.80MPa,V-0,1.5mm,\"난연,비할로겐\",\"모니터 하우징,전기전자,OA기기\",Natural,,데모용 가상 데이터,4500,25,1\n샘플케미칼B,DEMO-PP,DB-PP5150,PP,,사출,45,230℃/2.16kg,0.90,24,200,1000,8,kJ/m2,80,0.45MPa,HB,1.6mm,\"초고유동,박막\",\"포장용기,생활용품\",Natural,,데모용 가상 데이터,1800,25,1\n샘플케미칼B,DEMO-PP,DB-PPGF30,PP,GF30,사출,5,230℃/2.16kg,1.12,85,3,6000,10,kJ/m2,150,1.80MPa,HB,1.6mm,\"고강성,내열,유리섬유강화\",\"자동차 외장,팬 블레이드,가전 부품\",Black,,데모용 가상 데이터,2700,25,1\n샘플케미칼B,DEMO-HIPS,DB-HI425,HIPS,,사출,6,200℃/5kg,1.04,25,45,1900,10,kJ/m2,78,1.80MPa,HB,1.6mm,\"내충격,범용\",\"가전 부품,냉장고 내장,완구\",Natural,,데모용 가상 데이터,2200,25,1\n샘플케미칼B,DEMO-HDPE,DB-HD7000,HDPE,,사출,8,190℃/2.16kg,0.956,28,700,1200,6,kJ/m2,70,0.45MPa,HB,1.6mm,\"내화학성,범용\",\"캡&클로저,생활용품,물류용기\",Natural,,데모용 가상 데이터,1900,25,1\n샘플케미칼B,DEMO-PMMA,DB-MA850,PMMA,,사출,8,230℃/3.8kg,1.19,72,4,3200,2,kJ/m2,95,1.80MPa,HB,1.6mm,\"투명,고광택,내후성,내스크래치\",\"조명 커버,자동차 램프,디스플레이\",Clear,,데모용 가상 데이터,3700,25,1\n샘플케미칼B,DEMO-ABS,DB-ABS770,ABS,,사출,30,220℃/10kg,1.04,43,20,2350,15,kJ/m2,84,1.80MPa,HB,1.6mm,\"고유동,고광택\",\"가전 하우징,소형가전\",Natural,,데모용 가상 데이터,2500,25,1\n샘플케미칼B,DEMO-ASA,DB-AS300,ASA,,사출,10,220℃/10kg,1.07,45,25,2200,15,kJ/m2,88,1.80MPa,HB,1.6mm,\"내후성,UV안정\",\"자동차 외장,건축 외장재,옥외용품\",Natural,,데모용 가상 데이터,3400,25,1\n데모소재C,DEMO-PA,DC-PA66G30,PA66,GF30,사출,,,1.36,180,3,9000,11,kJ/m2,250,1.80MPa,HB,1.6mm,\"고강성,내열,유리섬유강화,내화학성\",\"자동차 엔진룸,전동공구,커넥터\",Black,,데모용 가상 데이터,5600,25,1\n데모소재C,DEMO-PA,DC-PA6N,PA6,,사출,,,1.13,80,50,2800,6,kJ/m2,65,1.80MPa,V-2,1.6mm,\"내마모,범용\",\"기어,패스너,자동차 부품\",Natural,,데모용 가상 데이터,3900,25,1\n데모소재C,DEMO-PA,DC-PA66FR,PA66,,사출,,,1.16,80,10,3000,5,kJ/m2,75,1.80MPa,V-0,0.8mm,\"난연,비할로겐\",\"커넥터,차단기,전기전자\",Natural,,데모용 가상 데이터,6200,25,1\n데모소재C,DEMO-POM,DC-POM90,POM,,사출,9,190℃/2.16kg,1.41,62,35,2600,6,kJ/m2,95,1.80MPa,HB,1.6mm,\"내마모,저마찰,치수안정성\",\"기어,클립,자동차 부품\",Natural,,데모용 가상 데이터,3500,25,1\n데모소재C,DEMO-PBT,DC-PBTG30,PBT,GF30,사출,,,1.53,135,3,9500,9,kJ/m2,205,1.80MPa,HB,1.6mm,\"고강성,내열,치수안정성,유리섬유강화\",\"커넥터,자동차 전장,전기전자\",Black,,데모용 가상 데이터,4400,25,1\n데모소재C,DEMO-PBT,DC-PBTG30FR,PBT,GF30,사출,,,1.65,125,2.5,10000,8,kJ/m2,205,1.80MPa,V-0,0.8mm,\"난연,고강성,유리섬유강화\",\"커넥터,릴레이,전기전자\",Black,,데모용 가상 데이터,5100,25,1\n데모소재C,DEMO-PC,DC-PCGF20,PC,GF20,사출,7,300℃/1.2kg,1.35,95,4,5500,12,kJ/m2,140,1.80MPa,V-1,1.5mm,\"고강성,내열,유리섬유강화\",\"전동공구,카메라 부품,전기전자\",Black,,데모용 가상 데이터,5000,25,1\n";
+var aapi;
+</script>
+<script>const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const won = n => n == null ? '-' : Math.round(n).toLocaleString('ko-KR');
+const num = n => n == null ? '-' : Number(n).toLocaleString('ko-KR', { maximumFractionDigits: 2 });
+async function api(path, opts = {}) {
+  const res = await fetch(path, { headers: { 'Content-Type': 'application/json' }, ...opts,
+    body: opts.body && typeof opts.body !== 'string' ? JSON.stringify(opts.body) : opts.body });
+  const data = res.headers.get('content-type')?.includes('json') ? await res.json() : await res.text();
+  if (!res.ok) throw new Error(data.error || res.statusText);
+  return data;
+}
+function toast(msg) { const t = $('#toast'); t.textContent = msg; t.style.display = 'block'; clearTimeout(toast.t); toast.t = setTimeout(() => t.style.display = 'none', 2800); }
+const openModal = id => $(id).classList.add('show');
+const closeModal = id => $(id).classList.remove('show');
+document.addEventListener('click', e => { if (e.target.matches('[data-close]') || e.target.classList.contains('modal-bg')) e.target.closest('.modal-bg').classList.remove('show'); });
+const statusBadge = s => `<span class="st st-${esc(s)}">${esc(s)}</span>`;
+</script>
+<script>// 데모용 브라우저 내 가짜 서버: 실제 server/ 의 추천·가격·CSV 로직을 그대로 재사용하고 저장소만 메모리(+localStorage)로 대체
+const MOCK = (() => {
+  const { recommend, PROPS } = __require('./recommend');
+  const { quote, unitPrice } = __require('./pricing');
+  const { parseCsv } = __require('./csv');
+  const { normalizeRow, COLUMNS } = __require('./importer');
+  const KEY = 'resinmart_demo_v1';
+  const now = () => { const d = new Date(), p = n => String(n).padStart(2, '0');
+    return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`; };
+
+  function fresh() {
+    const s = { seq: { grade: 0, user: 0, order: 0, item: 0 }, grades: [], users: [], orders: [], special: [],
+      tiers: [{ code: 'S', name: 'S등급 (대형/우량)', discount_pct: 8, description: '월 50톤 이상, 신용 우량' }, { code: 'A', name: 'A등급', discount_pct: 5, description: '월 10~50톤' },
+              { code: 'B', name: 'B등급', discount_pct: 2, description: '월 1~10톤' }, { code: 'C', name: 'C등급 (일반)', discount_pct: 0, description: '신규/소량 거래' }],
+      qb: [{ min_kg: 1000, discount_pct: 1 }, { min_kg: 5000, discount_pct: 2 }, { min_kg: 20000, discount_pct: 3.5 }] };
+    const u = (o) => s.users.push({ id: ++s.seq.user, role: 'customer', approved: 1, adjust_pct: 0, credit_limit: 0, payment_terms: '', memo: '', phone: '', biz_no: '', created_at: now(), ...o });
+    u({ email: 'admin@resinmart.local', password: 'admin1234!', role: 'admin', company: '레진마트', name: '관리자' });
+    u({ email: 'demo@customer.local', password: 'demo1234', company: '(주)데모사출', name: '김데모', tier_code: 'A', credit_limit: 50000000, payment_terms: '30일' });
+    u({ email: 'big@customer.local', password: 'demo1234', company: '(주)대형정밀', name: '이대형', tier_code: 'S', adjust_pct: -1, credit_limit: 300000000, payment_terms: '60일 어음' });
+    u({ email: 'new@customer.local', password: 'demo1234', company: '신규플라스틱', name: '박신규', tier_code: 'C', approved: 0 });
+    importCsv(s, SAMPLE_CSV);
+    return s;
+  }
+  function importCsv(s, text) {
+    const rows = parseCsv(text); let inserted = 0, updated = 0; const errors = [];
+    rows.forEach((raw, i) => {
+      const r = normalizeRow(raw);
+      if (!r.manufacturer || !r.grade || !r.polymer) return errors.push(`${i + 2}행: 제조사/품목명/수지종류는 필수입니다.`);
+      const g = s.grades.find(x => x.manufacturer === r.manufacturer && x.grade === r.grade);
+      if (g) { Object.assign(g, r, { updated_at: now() }); updated++; }
+      else { s.grades.push({ ...Object.fromEntries(COLUMNS.map(c => [c, null])), process: '사출', izod_unit: 'kJ/m2', moq_kg: 25, active: 1, ...r, id: ++s.seq.grade, updated_at: now() }); inserted++; }
+    });
+    return { total: rows.length, inserted, updated, errors };
+  }
+  let S; try { S = JSON.parse(localStorage.getItem(KEY)); } catch { }
+  if (!S) S = fresh();
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch { } };
+  const sessions = { c: null, a: null };
+
+  // pricing.js 가 쓰는 SQL 몇 개만 흉내내는 가짜 db
+  const fakeDb = { prepare(sql) { return { get: (...a) => {
+    if (sql.includes('FROM qty_breaks')) return [...S.qb].sort((x, y) => y.min_kg - x.min_kg).find(q => q.min_kg <= a[0]);
+    if (sql.includes('FROM special_prices')) return S.special.find(p => p.user_id === a[0] && p.grade_id === a[1] && (!p.valid_until || p.valid_until >= a[2]));
+    if (sql.includes('FROM price_tiers')) return S.tiers.find(t => t.code === a[0]);
+    if (sql.includes('FROM grades')) return S.grades.find(g => g.id === a[0] && g.active);
+  }, all: () => S.grades.filter(g => g.active) }; } };
+
+  const err = (status, error) => { const e = new Error(error); e.status = status; throw e; };
+  const pub = u => u && { id: u.id, email: u.email, role: u.role, company: u.company, name: u.name, approved: !!u.approved };
+  const strip = (u, g) => { const { base_price, ...r } = g; if (!u?.approved) return { ...r, price: null };
+    const p = unitPrice(fakeDb, u, g, 0); return { ...r, price: p.available ? p.unit_price : null }; };
+  const openAmt = uid => S.orders.filter(o => o.user_id === uid && !['완료', '취소'].includes(o.status)).reduce((a, o) => a + o.total, 0);
+
+  function handle(view, method, path, body) {
+    const [p, qs] = path.split('?'); const q = Object.fromEntries(new URLSearchParams(qs || ''));
+    const me = S.users.find(u => u.id === sessions[view]) || null;
+    const m = (re) => { const r = p.match(re); return r && r.slice(1); };
+    const need = () => { if (!me) err(401, '로그인이 필요합니다.'); if (!me.approved) err(403, '관리자 승인 후 가격 조회 및 주문이 가능합니다.'); };
+    if (p.startsWith('/api/admin') && me?.role !== 'admin') err(403, '관리자 권한이 필요합니다.');
+    let r;
+    // 인증
+    if (p === '/api/auth/me') return { user: pub(me) };
+    if (p === '/api/auth/login') { const u = S.users.find(u => u.email === body.email && u.password === body.password);
+      if (!u) err(401, '이메일 또는 비밀번호가 올바르지 않습니다.'); sessions[view] = u.id; return { user: pub(u) }; }
+    if (p === '/api/auth/logout') { sessions[view] = null; return { ok: true }; }
+    if (p === '/api/auth/register') { if (!body.email || !body.password || body.password.length < 8) err(400, '이메일과 8자 이상 비밀번호를 입력하세요.');
+      if (S.users.some(u => u.email === body.email)) err(400, '이미 가입된 이메일입니다.');
+      S.users.push({ id: ++S.seq.user, role: 'customer', approved: 0, tier_code: 'C', adjust_pct: 0, credit_limit: 0, created_at: now(), ...body });
+      return { ok: true, message: '가입 신청이 완료되었습니다. 관리자 승인 후 가격 조회와 주문이 가능합니다.' }; }
+    // 검색
+    if (p === '/api/meta') { const act = S.grades.filter(g => g.active), uniq = a => [...new Set(a.filter(Boolean))].sort();
+      const list = k => uniq(act.flatMap(g => (g[k] || '').split(',').map(s => s.trim())));
+      return { polymers: uniq(act.map(g => g.polymer)), manufacturers: uniq(act.map(g => g.manufacturer)), features: list('features'), applications: list('applications'), props: PROPS, ul94: ['HB', 'V-2', 'V-1', 'V-0', '5VA'] }; }
+    if (p === '/api/recommend') { const x = recommend(fakeDb, body || {}, 30); return { count: x.count, items: x.items.map(g => strip(me, g)), priceVisible: !!me?.approved }; }
+    if ((r = m(/^\/api\/grades\/(\d+)$/))) { const g = fakeDb.prepare('FROM grades').get(+r[0]); if (!g) err(404, '품목을 찾을 수 없습니다.'); return strip(me, g); }
+    // 견적/주문
+    if (p === '/api/quote') { need(); const x = quote(fakeDb, me, body.items || []); x.lines.forEach(l => delete l.basis); return x; }
+    if (p === '/api/orders' && method === 'POST') {
+      need(); if (!body.items?.length) err(400, '주문 품목이 없습니다.');
+      const x = quote(fakeDb, me, body.items);
+      const status = me.credit_limit > 0 && openAmt(me.id) + x.total > me.credit_limit ? '여신확인필요' : '접수';
+      const d = now().slice(0, 10).replace(/-/g, ''); const n = S.orders.filter(o => o.order_no.includes(d)).length + 1;
+      const o = { id: ++S.seq.order, order_no: `RM${d}-${String(n).padStart(4, '0')}`, user_id: me.id, status, supply_amount: x.supply_amount, vat: x.vat, total: x.total,
+        delivery_address: body.delivery_address || null, delivery_date: body.delivery_date || null, note: body.note || null, admin_memo: '', created_at: now(), updated_at: now(),
+        items: x.lines.map(l => ({ id: ++S.seq.item, grade_id: l.grade_id, grade_label: l.label, qty_kg: l.qty_kg, unit_price: l.unit_price, amount: l.amount })) };
+      S.orders.push(o); return { ok: true, order_no: o.order_no, status, total: o.total };
+    }
+    if (p === '/api/orders') { if (!me) err(401, '로그인이 필요합니다.'); return S.orders.filter(o => o.user_id === me.id).reverse().map(({ admin_memo, ...o }) => o); }
+    if ((r = m(/^\/api\/orders\/(\d+)\/cancel$/))) { const o = S.orders.find(o => o.id === +r[0] && o.user_id === me?.id); if (!o) err(404, '주문이 없습니다.');
+      if (!['접수', '여신확인필요'].includes(o.status)) err(400, '이미 처리 중인 주문은 레진마트로 연락해 주세요.'); o.status = '취소'; return { ok: true }; }
+    // 관리자
+    if (p === '/api/admin/stats') { const ym = now().slice(0, 7);
+      return { newOrders: S.orders.filter(o => ['접수', '여신확인필요'].includes(o.status)).length, pendingUsers: S.users.filter(u => !u.approved).length,
+        grades: S.grades.filter(g => g.active).length, monthSales: S.orders.filter(o => o.status !== '취소' && o.created_at.startsWith(ym)).reduce((a, o) => a + o.total, 0) }; }
+    if (p === '/api/admin/orders') return S.orders.filter(o => !q.status || o.status === q.status).slice().reverse().map(o => {
+      const u = S.users.find(u => u.id === o.user_id); return { ...o, company: u.company, name: u.name, email: u.email, phone: u.phone, credit_limit: u.credit_limit, tier_code: u.tier_code }; });
+    if ((r = m(/^\/api\/admin\/orders\/(\d+)$/))) { const o = S.orders.find(o => o.id === +r[0]); if (body.status) o.status = body.status; if (body.admin_memo != null) o.admin_memo = body.admin_memo; o.updated_at = now(); return { ok: true }; }
+    if (p === '/api/admin/users') return S.users.slice().sort((a, b) => a.approved - b.approved || b.id - a.id).map(({ password, ...u }) => ({ ...u, open_amount: openAmt(u.id) }));
+    if ((r = m(/^\/api\/admin\/users\/(\d+)$/))) { const u = S.users.find(u => u.id === +r[0]);
+      for (const k of ['approved', 'tier_code', 'adjust_pct', 'credit_limit', 'payment_terms', 'memo', 'company', 'name', 'phone']) if (k in body) u[k] = body[k]; return { ok: true }; }
+    if (p === '/api/admin/tiers') { if (method === 'PUT') for (const t of body) { const e = S.tiers.find(x => x.code === t.code); const v = { ...t, discount_pct: Number(t.discount_pct) || 0 };
+      e ? Object.assign(e, v) : S.tiers.push(v); } return [...S.tiers].sort((a, b) => b.discount_pct - a.discount_pct); }
+    if (p === '/api/admin/qty-breaks') { if (method === 'PUT') S.qb = body.filter(x => x.min_kg > 0); return [...S.qb].sort((a, b) => a.min_kg - b.min_kg); }
+    if (p === '/api/admin/special-prices') {
+      if (method === 'PUT') { if (!(body.price > 0)) err(400, '단가를 입력하세요.'); const uid = +body.user_id, gid = +body.grade_id;
+        S.special = S.special.filter(s => !(s.user_id === uid && s.grade_id === gid)); S.special.push({ user_id: uid, grade_id: gid, price: +body.price, valid_until: body.valid_until || null }); return { ok: true }; }
+      if (method === 'DELETE') { S.special = S.special.filter(s => !(s.user_id === +q.user_id && s.grade_id === +q.grade_id)); return { ok: true }; }
+      return S.special.map(s => { const u = S.users.find(u => u.id === s.user_id), g = S.grades.find(g => g.id === s.grade_id);
+        return { ...s, company: u.company, email: u.email, manufacturer: g.manufacturer, grade: g.grade, base_price: g.base_price }; }); }
+    if (p === '/api/admin/price-preview') { const u = S.users.find(u => u.id === +q.user_id), g = S.grades.find(g => g.id === +q.grade_id);
+      if (!u || !g) err(400, '고객/품목을 선택하세요.'); return unitPrice(fakeDb, u, g, +q.qty_kg || 0); }
+    if (p === '/api/admin/grades' && method === 'GET') { const k = (q.q || '').toLowerCase();
+      return S.grades.filter(g => [g.manufacturer, g.grade, g.polymer, g.brand].some(v => (v || '').toLowerCase().includes(k)))
+        .sort((a, b) => a.manufacturer.localeCompare(b.manufacturer) || a.polymer.localeCompare(b.polymer) || a.grade.localeCompare(b.grade)); }
+    if (p === '/api/admin/grades') { const x = importCsv(S, [COLUMNS.join(','), COLUMNS.map(c => { const v = body[c] ?? ''; return /[",\n]/.test(v) ? `"${String(v).replace(/"/g, '""')}"` : v; }).join(',')].join('\n'));
+      if (x.errors.length) err(400, '제조사/품목명/수지종류는 필수입니다.'); return { ok: true }; }
+    if ((r = m(/^\/api\/admin\/grades\/(\d+)$/))) { S.grades.find(g => g.id === +r[0]).active = 0; return { ok: true }; }
+    if (p === '/api/admin/grades/import') return importCsv(S, String(body.csv || ''));
+    err(404, 'Not found');
+  }
+
+  return {
+    call(view, path, opts = {}) {
+      const body = opts.body ? (typeof opts.body === 'string' ? JSON.parse(opts.body) : opts.body) : {};
+      try { const out = handle(view, opts.method || 'GET', path, JSON.parse(JSON.stringify(body))); save(); return Promise.resolve(JSON.parse(JSON.stringify(out ?? null))); }
+      catch (e) { return Promise.reject(e); }
+    },
+    reset() { S = fresh(); sessions.c = sessions.a = null; save(); },
+  };
+})();
+api = (path, opts) => MOCK.call('c', path, opts);
+aapi = (path, opts) => MOCK.call('a', path, opts);
+window.alert = m => toast(m);
+window.confirm = () => true;
+</script>
+<script>let me = null, meta = null, lastItems = [];
+let cart = JSON.parse(localStorage.getItem('rm_cart') || '[]');   // [{grade_id,label,qty_kg,moq_kg}]
+const saveCart = () => { localStorage.setItem('rm_cart', JSON.stringify(cart)); $('#cartCount').textContent = cart.length; };
+const sel = { polymers: new Set(), features: new Set(), manufacturers: new Set() };
+
+function chips(el, values, set) {
+  el.innerHTML = values.map(v => `<span class="chip" data-v="${esc(v)}">${esc(v)}</span>`).join('');
+  el.onclick = e => { const c = e.target.closest('.chip'); if (!c) return; const v = c.dataset.v;
+    set.has(v) ? set.delete(v) : set.add(v); c.classList.toggle('on'); };
+}
+
+async function init() {
+  meta = await api('/api/meta');
+  chips($('#polymers'), meta.polymers, sel.polymers);
+  chips($('#features'), meta.features, sel.features);
+  chips($('#manufacturers'), meta.manufacturers, sel.manufacturers);
+  $('#ul94').innerHTML += meta.ul94.map(u => `<option>${u}</option>`).join('');
+  $('#application').innerHTML += meta.applications.map(a => `<option>${esc(a)}</option>`).join('');
+  $('#ranges').innerHTML = Object.entries(meta.props).map(([k, p]) =>
+    `<div class="range"><span>${p.label}${p.unit ? ` <span class="muted">${p.unit}</span>` : ''}</span>
+     <input type="number" step="any" data-k="${k}" data-b="min" placeholder="최소"><input type="number" step="any" data-k="${k}" data-b="max" placeholder="최대"></div>`).join('');
+  await refreshMe();
+  saveCart();
+  search();
+}
+
+async function refreshMe() {
+  me = (await api('/api/auth/me')).user;
+  $('#who').textContent = me ? `${me.company || ''} ${me.name || me.email}${me.approved ? '' : ' (승인 대기)'}` : '';
+  $('#btnLogin').hidden = !!me; $('#btnLogout').hidden = !me; $('#btnOrders').hidden = !me;
+  if (me?.role === 'admin') $('#who').innerHTML += ' · <a href="#admin">관리자 화면</a>';
+}
+
+function criteria() {
+  const ranges = {};
+  document.querySelectorAll('#ranges input').forEach(i => { if (i.value !== '') (ranges[i.dataset.k] ||= {})[i.dataset.b] = Number(i.value); });
+  return { keyword: $('#keyword').value.trim(), polymers: [...sel.polymers], filler: $('#filler').value,
+    ul94_min: $('#ul94').value, ranges, features: [...sel.features], application: $('#application').value,
+    manufacturers: [...sel.manufacturers] };
+}
+
+const scoreColor = s => s >= 90 ? '#0f9d58' : s >= 70 ? '#65a30d' : s >= 50 ? '#d97706' : '#dc2626';
+
+async function search() {
+  const r = await api('/api/recommend', { method: 'POST', body: criteria() });
+  lastItems = r.items;
+  $('#resultCount').textContent = `(${r.count}건 중 상위 ${r.items.length})`;
+  $('#priceNote').textContent = r.priceVisible ? '귀사 적용 단가 (VAT 별도)' : !me ? '🔒 가격은 로그인 후 확인 가능' : '🔒 관리자 승인 후 가격이 표시됩니다';
+  $('#results').innerHTML = r.items.length ? r.items.map(g => `<tr>
+    <td><span class="score" style="background:${scoreColor(g.score)}">${g.score}</span></td>
+    <td><b>${esc(g.grade)}</b><br><span class="muted">${esc(g.manufacturer)} ${esc(g.brand || '')}</span></td>
+    <td>${esc(g.polymer)}${g.filler ? `<br><span class="badge">${esc(g.filler)}</span>` : ''}</td>
+    <td class="num">${num(g.mfi)}</td><td class="num">${num(g.tensile_strength)}</td><td class="num">${num(g.flexural_modulus)}</td>
+    <td class="num">${num(g.izod_impact)}</td><td class="num">${num(g.hdt)}</td><td>${esc(g.ul94 || '-')}</td>
+    <td>${g.checks.map(c => `<span class="badge ${c.ok === true ? 'ok' : c.ok === false ? 'no' : 'na'}" title="${c.value != null ? '값: ' + c.value : ''}">${esc(c.label)}${c.ok === null ? ' ?' : ''}</span>`).join('') || '<span class="muted">-</span>'}</td>
+    <td class="num">${g.price != null ? `<span class="price">${won(g.price)}</span>` : '<span class="lock">🔒</span>'}</td>
+    <td style="white-space:nowrap"><button class="sm" onclick="showDetail(${g.id})">상세</button> <button class="sm pri" onclick="addCart(${g.id})">담기</button></td>
+  </tr>`).join('') : '<tr><td colspan="12" class="muted">조건에 맞는 품목이 없습니다. 조건을 완화해 보세요.</td></tr>';
+}
+
+async function showDetail(id) {
+  const g = await api('/api/grades/' + id);
+  const rows = [['제조사', g.manufacturer], ['브랜드', g.brand], ['수지 / 강화재', `${g.polymer} ${g.filler || ''}`], ['가공법', g.process],
+    ['MI', g.mfi != null ? `${g.mfi} g/10min (${g.mfi_condition || ''})` : '-'], ['비중', g.density], ['인장강도', g.tensile_strength && g.tensile_strength + ' MPa'],
+    ['신율', g.elongation && g.elongation + ' %'], ['굴곡탄성률', g.flexural_modulus && g.flexural_modulus + ' MPa'],
+    ['IZOD 충격강도', g.izod_impact && `${g.izod_impact} ${g.izod_unit || ''}`], ['열변형온도', g.hdt && `${g.hdt} ℃ (${g.hdt_condition || ''})`],
+    ['난연(UL94)', g.ul94 && `${g.ul94} ${g.ul94_thickness || ''}`], ['특징', g.features], ['용도', g.applications], ['색상', g.color],
+    ['최소 주문량', g.moq_kg && g.moq_kg + ' kg'], ['데이터 출처', g.source], ['최종 갱신', g.updated_at]];
+  $('#detailBody').innerHTML = `<h3>${esc(g.manufacturer)} ${esc(g.grade)}</h3><div class="kv">${rows.map(([k, v]) => `<div>${k}</div><div>${esc(v ?? '-')}</div>`).join('')}
+    <div>단가</div><div>${g.price != null ? `<span class="price">${won(g.price)} 원/kg</span> (VAT 별도, 수량 할인 별도)` : '<span class="lock">🔒 로그인 및 승인 후 표시</span>'}</div></div>
+    ${/^https?:\/\//i.test(g.datasheet_url || "") ? `<p><a href="${esc(g.datasheet_url)}" target="_blank" rel="noopener">원본 물성표(TDS) 보기 ↗</a></p>` : ''}
+    <p class="muted" style="font-size:12px">물성값은 대표값(typical value)이며 규격값이 아닙니다. 최종 적용 전 제조사 물성표와 시사출로 확인하십시오.</p>
+    <div class="row"><button class="pri" onclick="addCart(${g.id});closeModal('#mDetail')">장바구니 담기</button></div>`;
+  openModal('#mDetail');
+}
+
+function addCart(id) {
+  const g = lastItems.find(x => x.id === id);
+  if (cart.some(c => c.grade_id === id)) return toast('이미 장바구니에 있습니다.');
+  cart.push({ grade_id: id, label: `${g.manufacturer} ${g.grade} (${g.polymer})`, qty_kg: Math.max(g.moq_kg || 25, 25), moq_kg: g.moq_kg || 0 });
+  saveCart(); toast('장바구니에 담았습니다.');
+}
+
+let lastQuote = null;
+function renderCart() {
+  if (!cart.length) { $('#cartBody').innerHTML = '<p class="muted">장바구니가 비어 있습니다.</p><div class="row" style="justify-content:flex-end"><button data-close>닫기</button></div>'; return; }
+  const q = lastQuote;
+  $('#cartBody').innerHTML = `<table><thead><tr><th>품목</th><th class="num">수량(kg)</th><th class="num">단가</th><th class="num">금액</th><th></th></tr></thead><tbody>
+    ${cart.map((c, i) => { const l = q?.lines[i]; return `<tr><td>${esc(c.label)}${c.moq_kg ? `<br><span class="muted" style="font-size:12px">MOQ ${c.moq_kg}kg</span>` : ''}</td>
+      <td class="num"><input type="number" min="${c.moq_kg}" step="25" value="${c.qty_kg}" style="width:100px" onchange="cart[${i}].qty_kg=Number(this.value);saveCart();lastQuote=null;renderCart()"></td>
+      <td class="num">${l ? won(l.unit_price) : '🔒'}</td><td class="num">${l ? won(l.amount) : '-'}</td>
+      <td><button class="sm" onclick="cart.splice(${i},1);saveCart();lastQuote=null;renderCart()">삭제</button></td></tr>`; }).join('')}
+    </tbody></table>
+    ${q ? `<p style="text-align:right">공급가 ${won(q.supply_amount)}원 + 부가세 ${won(q.vat)}원 = <span class="total">${won(q.total)}원</span></p>
+      <div class="field"><label>납품 주소</label><input id="oAddr" style="width:100%"></div>
+      <div class="row"><div class="field grow"><label>희망 납기일</label><input id="oDate" type="date"></div></div>
+      <div class="field"><label>요청 사항</label><textarea id="oNote" rows="2" style="width:100%"></textarea></div>` :
+      !me ? '<p class="notice">가격 확인과 주문은 로그인 후 가능합니다.</p>' : !me.approved ? '<p class="notice">관리자 승인 후 가격 확인과 주문이 가능합니다.</p>' : ''}
+    <div class="row" style="justify-content:flex-end;margin-top:8px"><button data-close>닫기</button>
+      ${!me ? '<button class="pri" onclick="closeModal(\'#mCart\');openLogin()">로그인</button>' :
+        me.approved ? (q ? '<button class="pri" onclick="placeOrder()">주문하기</button>' : '<button class="pri" onclick="getQuote()">가격 확인</button>') : ''}</div>`;
+}
+async function getQuote() {
+  try { lastQuote = await api('/api/quote', { method: 'POST', body: { items: cart } }); renderCart(); } catch (e) { toast(e.message); }
+}
+async function placeOrder() {
+  try {
+    const r = await api('/api/orders', { method: 'POST', body: { items: cart, delivery_address: $('#oAddr').value, delivery_date: $('#oDate').value, note: $('#oNote').value } });
+    cart = []; saveCart(); lastQuote = null; closeModal('#mCart');
+    toast(`주문 ${r.order_no} 접수 완료${r.status === '여신확인필요' ? ' (여신 확인 후 처리됩니다)' : ''}`);
+  } catch (e) { toast(e.message); }
+}
+
+async function showOrders() {
+  const list = await api('/api/orders');
+  $('#ordersBody').innerHTML = list.length ? list.map(o => `<div class="card" style="margin-bottom:10px">
+    <div class="row"><b>${esc(o.order_no)}</b> ${statusBadge(o.status)}<span class="grow"></span><span class="muted">${esc(o.created_at)}</span></div>
+    <ul>${o.items.map(i => `<li>${esc(i.grade_label)} — ${num(i.qty_kg)}kg × ${won(i.unit_price)}원 = ${won(i.amount)}원</li>`).join('')}</ul>
+    <div class="row"><span class="grow">합계(VAT 포함) <b>${won(o.total)}원</b>${o.delivery_date ? ` · 희망납기 ${esc(o.delivery_date)}` : ''}</span>
+    ${['접수', '여신확인필요'].includes(o.status) ? `<button class="sm" onclick="cancelOrder(${o.id})">주문 취소</button>` : ''}</div></div>`).join('') : '<p class="muted">주문 내역이 없습니다.</p>';
+  openModal('#mOrders');
+}
+async function cancelOrder(id) { if (!confirm('주문을 취소할까요?')) return; try { await api(`/api/orders/${id}/cancel`, { method: 'POST' }); showOrders(); } catch (e) { toast(e.message); } }
+
+let regMode = false;
+function openLogin() { regMode = false; $('#regFields').hidden = true; $('#loginTitle').textContent = '로그인'; $('#btnDoLogin').textContent = '로그인'; $('#btnToggleReg').textContent = '회원가입'; openModal('#mLogin'); }
+$('#btnToggleReg').onclick = () => { regMode = !regMode; $('#regFields').hidden = !regMode; $('#loginTitle').textContent = regMode ? '회원가입' : '로그인';
+  $('#btnDoLogin').textContent = regMode ? '가입 신청' : '로그인'; $('#btnToggleReg').textContent = regMode ? '로그인으로' : '회원가입'; };
+$('#btnDoLogin').onclick = async () => {
+  try {
+    if (regMode) {
+      const r = await api('/api/auth/register', { method: 'POST', body: { email: $('#lEmail').value, password: $('#lPw').value,
+        company: $('#rCompany').value, name: $('#rName').value, phone: $('#rPhone').value, biz_no: $('#rBiz').value } });
+      toast(r.message); $('#btnToggleReg').click(); return;
+    }
+    await api('/api/auth/login', { method: 'POST', body: { email: $('#lEmail').value, password: $('#lPw').value } });
+    closeModal('#mLogin'); await refreshMe(); lastQuote = null; search(); toast('로그인되었습니다.');
+  } catch (e) { toast(e.message); }
+};
+$('#btnLogin').onclick = openLogin;
+$('#btnLogout').onclick = async () => { await api('/api/auth/logout', { method: 'POST' }); await refreshMe(); lastQuote = null; search(); };
+$('#btnCart').onclick = () => { renderCart(); openModal('#mCart'); };
+$('#btnOrders').onclick = showOrders;
+$('#btnSearch').onclick = search;
+$('#keyword').onkeydown = e => { if (e.key === 'Enter') search(); };
+$('#btnReset').onclick = () => { document.querySelectorAll('aside input').forEach(i => i.value = ''); document.querySelectorAll('aside select').forEach(s => s.value = '');
+  Object.values(sel).forEach(s => s.clear()); document.querySelectorAll('.chip.on').forEach(c => c.classList.remove('on')); search(); };
+init().catch(e => toast(e.message));
+</script>
+<script>const STATUSES = ['접수', '여신확인필요', '확인', '출고', '완료', '취소'];
+let tiers = [], lastNewCount = null;
+
+async function boot() {
+  const me = (await aapi('/api/auth/me')).user;
+  if (me?.role !== 'admin') { $('#loginBox').hidden = false; $('#app').hidden = true; return; }
+  $('#loginBox').hidden = true; $('#app').hidden = false; $('#awho').textContent = me.email;
+  tiers = await aapi('/api/admin/tiers');
+  await stats(); loadOrders();
+  window.__iv = window.__iv || setInterval(async () => { await stats(); if (!$('#tab-orders').hidden) loadOrders(true); }, 30000);
+}
+$('#btnALogin').onclick = async () => {
+  try { await aapi('/api/auth/login', { method: 'POST', body: { email: $('#aEmail').value, password: $('#aPw').value } }); boot(); } catch (e) { toast(e.message); }
+};
+
+async function stats() {
+  const s = await aapi('/api/admin/stats');
+  $('#sNew').textContent = s.newOrders; $('#sUsers').textContent = s.pendingUsers; $('#sGrades').textContent = s.grades; $('#sSales').textContent = won(s.monthSales) + '원';
+  if (lastNewCount != null && s.newOrders > lastNewCount) { toast('🔔 새 주문이 들어왔습니다!'); document.title = '🔔 새 주문 - 레진마트 관리자'; }
+  lastNewCount = s.newOrders;
+}
+
+document.querySelector('.tabs').onclick = e => {
+  const t = e.target.dataset.tab; if (!t) return;
+  document.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('on', b === e.target));
+  document.querySelectorAll('section[id^=tab-]').forEach(s => s.hidden = s.id !== 'tab-' + t);
+  ({ orders: loadOrders, users: loadUsers, pricing: loadPricing, grades: loadGrades })[t]();
+};
+
+// ───── 주문 처리 ─────
+let orderFilter = '';
+async function loadOrders(silent) {
+  const list = await aapi('/api/admin/orders' + (orderFilter ? '?status=' + encodeURIComponent(orderFilter) : ''));
+  document.title = '레진마트 관리자';
+  $('#tab-orders').innerHTML = `<div class="row" style="margin-bottom:10px"><h2 class="grow" style="margin:0">주문 목록</h2>
+    <select onchange="orderFilter=this.value;loadOrders()"><option value="">전체 상태</option>${STATUSES.map(s => `<option ${s === orderFilter ? 'selected' : ''}>${s}</option>`).join('')}</select>
+    <button onclick="loadOrders()">새로고침</button></div>
+    <table><thead><tr><th>주문번호 / 일시</th><th>고객</th><th>품목</th><th class="num">합계(VAT포함)</th><th>납품</th><th>상태 / 메모</th></tr></thead><tbody>
+    ${list.map(o => `<tr><td><b>${esc(o.order_no)}</b><br><span class="muted">${esc(o.created_at)}</span></td>
+      <td>${esc(o.company || '')}<br><span class="muted">${esc(o.name || '')} ${esc(o.phone || '')}<br>${esc(o.email)} · 등급 ${esc(o.tier_code || '-')}</span>
+        ${o.credit_limit ? `<br><span class="muted">여신한도 ${won(o.credit_limit)}</span>` : ''}</td>
+      <td>${o.items.map(i => `${esc(i.grade_label)}<br><span class="muted">${num(i.qty_kg)}kg × ${won(i.unit_price)} = ${won(i.amount)}</span>`).join('<br>')}</td>
+      <td class="num"><b>${won(o.total)}</b><br><span class="muted">공급가 ${won(o.supply_amount)}</span></td>
+      <td>${esc(o.delivery_date || '-')}<br><span class="muted">${esc(o.delivery_address || '')}</span>${o.note ? `<br>📝 ${esc(o.note)}` : ''}</td>
+      <td style="min-width:190px">${statusBadge(o.status)}<div class="row" style="margin-top:6px">
+        <select id="st${o.id}">${STATUSES.map(s => `<option ${s === o.status ? 'selected' : ''}>${s}</option>`).join('')}</select></div>
+        <input id="mm${o.id}" placeholder="관리자 메모" value="${esc(o.admin_memo || '')}" style="margin-top:4px">
+        <button class="sm pri" style="margin-top:4px" onclick="saveOrder(${o.id})">저장</button></td></tr>`).join('') || '<tr><td colspan="6" class="muted">주문이 없습니다.</td></tr>'}
+    </tbody></table>`;
+}
+async function saveOrder(id) {
+  await aapi('/api/admin/orders/' + id, { method: 'PATCH', body: { status: $('#st' + id).value, admin_memo: $('#mm' + id).value } });
+  toast('저장되었습니다.'); stats(); loadOrders();
+}
+
+// ───── 고객 / 등급 ─────
+async function loadUsers() {
+  const users = await aapi('/api/admin/users');
+  $('#tab-users').innerHTML = `<h2>고객 관리</h2><p class="muted">승인된 고객만 가격 조회·주문이 가능합니다. 적용 단가 = 기준가 × (1 − 등급할인%) × (1 + 개별조정%) × (1 − 수량할인%). 고객별 특별단가가 있으면 그것이 우선합니다.</p>
+    <div style="overflow:auto"><table><thead><tr><th>고객</th><th>승인</th><th>등급</th><th>개별조정 %<br><span class="muted">(+할증/−할인)</span></th><th>여신한도(원)<br><span class="muted">0=제한없음</span></th><th>미결 주문액</th><th>결제조건</th><th>메모</th><th></th></tr></thead><tbody>
+    ${users.map(u => `<tr><td><b>${esc(u.company || '-')}</b> ${u.role === 'admin' ? '<span class="badge">관리자</span>' : ''}<br><span class="muted">${esc(u.name || '')} ${esc(u.email)}<br>${esc(u.phone || '')} ${esc(u.biz_no || '')}</span></td>
+      <td><input type="checkbox" id="ap${u.id}" ${u.approved ? 'checked' : ''}></td>
+      <td><select id="tr${u.id}"><option value="">-</option>${tiers.map(t => `<option value="${esc(t.code)}" ${t.code === u.tier_code ? 'selected' : ''}>${esc(t.name)} (${t.discount_pct}%)</option>`).join('')}</select></td>
+      <td><input type="number" step="0.1" id="ad${u.id}" value="${u.adjust_pct}"></td>
+      <td><input type="number" step="1000000" id="cl${u.id}" value="${u.credit_limit}"></td>
+      <td class="num ${u.credit_limit && u.open_amount > u.credit_limit ? 'price' : ''}">${won(u.open_amount)}</td>
+      <td><input id="pt${u.id}" value="${esc(u.payment_terms || '')}"></td><td><input id="me${u.id}" value="${esc(u.memo || '')}"></td>
+      <td><button class="sm pri" onclick="saveUser(${u.id})">저장</button></td></tr>`).join('')}</tbody></table></div>`;
+}
+async function saveUser(id) {
+  await aapi('/api/admin/users/' + id, { method: 'PATCH', body: { approved: $('#ap' + id).checked ? 1 : 0, tier_code: $('#tr' + id).value || null,
+    adjust_pct: Number($('#ad' + id).value) || 0, credit_limit: Number($('#cl' + id).value) || 0, payment_terms: $('#pt' + id).value, memo: $('#me' + id).value } });
+  toast('저장되었습니다.'); stats();
+}
+
+// ───── 가격 정책 ─────
+async function loadPricing() {
+  const [qb, sps, users, grades] = await Promise.all([aapi('/api/admin/qty-breaks'), aapi('/api/admin/special-prices'), aapi('/api/admin/users'), aapi('/api/admin/grades')]);
+  tiers = await aapi('/api/admin/tiers');
+  const custs = users.filter(u => u.role === 'customer');
+  const gOpts = grades.filter(g => g.active).map(g => `<option value="${g.id}">${esc(g.manufacturer)} ${esc(g.grade)} (${esc(g.polymer)}) - 기준가 ${won(g.base_price)}</option>`).join('');
+  const cOpts = custs.map(u => `<option value="${u.id}">${esc(u.company || u.email)} [${esc(u.tier_code || '-')}]</option>`).join('');
+  $('#tab-pricing').innerHTML = `
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px">
+    <div><h2>고객 등급별 기본 할인</h2><table id="tierTbl"><thead><tr><th>코드</th><th>등급명</th><th>할인 %</th><th>기준 설명</th></tr></thead><tbody>
+      ${tiers.map(t => `<tr><td><input value="${esc(t.code)}" readonly></td><td><input value="${esc(t.name)}"></td><td><input type="number" step="0.1" value="${t.discount_pct}"></td><td><input value="${esc(t.description || '')}"></td></tr>`).join('')}
+      <tr><td><input placeholder="신규코드"></td><td><input></td><td><input type="number" step="0.1"></td><td><input></td></tr></tbody></table>
+      <button class="pri" style="margin-top:8px" onclick="saveTiers()">등급 저장</button></div>
+    <div><h2>수량 구간 할인 (전 고객 공통)</h2><table id="qbTbl"><thead><tr><th>주문 수량 (kg 이상)</th><th>추가 할인 %</th></tr></thead><tbody>
+      ${[...qb, {}, {}].map(q => `<tr><td><input type="number" value="${q.min_kg ?? ''}"></td><td><input type="number" step="0.1" value="${q.discount_pct ?? ''}"></td></tr>`).join('')}</tbody></table>
+      <button class="pri" style="margin-top:8px" onclick="saveQb()">수량할인 저장</button></div></div>
+    <h2 style="margin-top:24px">고객별 특별 단가 (최우선 적용)</h2>
+    <div class="row"><select id="spUser">${cOpts}</select><select id="spGrade" style="max-width:420px">${gOpts}</select>
+      <input id="spPrice" type="number" placeholder="단가 원/kg" style="width:120px"><input id="spUntil" type="date" title="유효기한(선택)">
+      <button class="pri" onclick="saveSp()">등록/수정</button><button onclick="preview()">적용가 미리보기</button><input id="pvQty" type="number" placeholder="수량kg" style="width:90px"></div>
+    <p id="pvOut" class="notice" hidden></p>
+    <table style="margin-top:10px"><thead><tr><th>고객</th><th>품목</th><th class="num">기준가</th><th class="num">특별단가</th><th>유효기한</th><th></th></tr></thead><tbody>
+      ${sps.map(s => `<tr><td>${esc(s.company || s.email)}</td><td>${esc(s.manufacturer)} ${esc(s.grade)}</td><td class="num">${won(s.base_price)}</td><td class="num price">${won(s.price)}</td><td>${esc(s.valid_until || '상시')}</td>
+        <td><button class="sm" onclick="delSp(${s.user_id},${s.grade_id})">삭제</button></td></tr>`).join('') || '<tr><td colspan="6" class="muted">등록된 특별 단가가 없습니다.</td></tr>'}</tbody></table>`;
+}
+async function saveTiers() {
+  const rows = [...document.querySelectorAll('#tierTbl tbody tr')].map(tr => [...tr.querySelectorAll('input')].map(i => i.value))
+    .filter(r => r[0] && r[1]).map(([code, name, discount_pct, description]) => ({ code, name, discount_pct, description }));
+  await aapi('/api/admin/tiers', { method: 'PUT', body: rows }); toast('저장되었습니다.'); loadPricing();
+}
+async function saveQb() {
+  const rows = [...document.querySelectorAll('#qbTbl tbody tr')].map(tr => [...tr.querySelectorAll('input')].map(i => i.value))
+    .filter(r => r[0] !== '').map(([min_kg, discount_pct]) => ({ min_kg: Number(min_kg), discount_pct: Number(discount_pct) }));
+  await aapi('/api/admin/qty-breaks', { method: 'PUT', body: rows }); toast('저장되었습니다.'); loadPricing();
+}
+async function saveSp() {
+  try { await aapi('/api/admin/special-prices', { method: 'PUT', body: { user_id: $('#spUser').value, grade_id: $('#spGrade').value, price: Number($('#spPrice').value), valid_until: $('#spUntil').value } });
+    toast('저장되었습니다.'); loadPricing(); } catch (e) { toast(e.message); }
+}
+async function delSp(u, g) { await aapi(`/api/admin/special-prices?user_id=${u}&grade_id=${g}`, { method: 'DELETE' }); loadPricing(); }
+async function preview() {
+  const p = await aapi(`/api/admin/price-preview?user_id=${$('#spUser').value}&grade_id=${$('#spGrade').value}&qty_kg=${$('#pvQty').value || 0}`);
+  const b = p.basis || {};
+  $('#pvOut').hidden = false;
+  $('#pvOut').textContent = !p.available ? p.reason : b.type === 'special'
+    ? `적용 단가 ${won(p.unit_price)}원/kg  ← 특별단가 ${won(b.special)}원`
+    : `적용 단가 ${won(p.unit_price)}원/kg  ← 기준가 ${won(b.base)} × (1−${b.tierPct}%) × (1${b.adjustPct >= 0 ? '+' : ''}${b.adjustPct}%) × (1−수량할인 ${b.qtyPct}%)`;
+}
+
+// ───── 품목 / 물성표 ─────
+const GCOLS = [['manufacturer', '제조사*'], ['brand', '브랜드'], ['grade', '품목명*'], ['polymer', '수지*'], ['filler', '강화재'], ['mfi', 'MI'], ['mfi_condition', 'MI조건'],
+  ['density', '비중'], ['tensile_strength', '인장강도'], ['elongation', '신율'], ['flexural_modulus', '굴곡탄성률'], ['izod_impact', 'IZOD'], ['izod_unit', 'IZOD단위'],
+  ['hdt', 'HDT'], ['hdt_condition', 'HDT조건'], ['ul94', 'UL94'], ['ul94_thickness', '난연두께'], ['features', '특징(쉼표)'], ['applications', '용도(쉼표)'],
+  ['color', '색상'], ['datasheet_url', '물성표URL'], ['source', '데이터 출처'], ['base_price', '기준가(원/kg)'], ['moq_kg', 'MOQ(kg)']];
+let gradeCache = [];
+async function loadGrades() {
+  gradeCache = await aapi('/api/admin/grades?q=' + encodeURIComponent($('#gq')?.value || ''));
+  const q = $('#gq')?.value || '';
+  $('#tab-grades').innerHTML = `<div class="row"><h2 class="grow" style="margin:0">품목 / 물성표 데이터베이스</h2>
+      <input id="gq" placeholder="검색" value="${esc(q)}" onkeydown="if(event.key==='Enter')loadGrades()">
+      <button onclick="editGrade()">+ 품목 추가</button>
+      <label class="row" style="gap:4px"><button onclick="this.nextElementSibling.click()">CSV 가져오기</button><input type="file" accept=".csv" hidden onchange="importFile(this)"></label>
+      </div>
+    <p class="muted">CSV 열 이름은 영문(manufacturer, grade, polymer …) 또는 한글(제조사, 품목명, 수지, 인장강도 …) 모두 가능합니다. 같은 제조사+품목명은 덮어씁니다. 엑셀 저장 CSV(EUC-KR)도 자동 인식합니다.</p>
+    <div style="overflow:auto"><table><thead><tr><th>제조사</th><th>품목</th><th>수지</th><th class="num">MI</th><th class="num">인장</th><th class="num">굴곡탄성</th><th class="num">IZOD</th><th class="num">HDT</th><th>UL94</th><th class="num">기준가</th><th>출처</th><th>상태</th><th></th></tr></thead><tbody>
+    ${gradeCache.map(g => `<tr style="${g.active ? '' : 'opacity:.45'}"><td>${esc(g.manufacturer)}</td><td><b>${esc(g.grade)}</b><br><span class="muted">${esc(g.brand || '')}</span></td><td>${esc(g.polymer)} ${esc(g.filler || '')}</td>
+      <td class="num">${num(g.mfi)}</td><td class="num">${num(g.tensile_strength)}</td><td class="num">${num(g.flexural_modulus)}</td><td class="num">${num(g.izod_impact)}</td><td class="num">${num(g.hdt)}</td>
+      <td>${esc(g.ul94 || '')}</td><td class="num">${won(g.base_price)}</td><td class="muted" style="font-size:12px">${esc(g.source || '')}</td><td>${g.active ? '판매' : '중지'}</td>
+      <td style="white-space:nowrap"><button class="sm" onclick="editGrade(${g.id})">수정</button> ${g.active ? `<button class="sm" onclick="deactivate(${g.id})">중지</button>` : ''}</td></tr>`).join('')}
+    </tbody></table></div><div id="gEdit"></div>`;
+}
+function editGrade(id) {
+  const g = gradeCache.find(x => x.id === id) || { moq_kg: 25, izod_unit: 'kJ/m2' };
+  $('#gEdit').innerHTML = `<div class="card" style="margin-top:16px"><h2>${id ? '품목 수정' : '품목 추가'}</h2>
+    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px">${GCOLS.map(([k, l]) => `<div class="field"><label>${l}</label><input data-gk="${k}" value="${esc(g[k] ?? '')}" style="width:100%" ${id && (k === 'manufacturer' || k === 'grade') ? 'readonly' : ''}></div>`).join('')}</div>
+    <div class="row"><button class="pri" onclick="saveGrade(${id ? 1 : 0})">저장</button><button onclick="$('#gEdit').innerHTML=''">취소</button></div></div>`;
+  $('#gEdit').scrollIntoView({ behavior: 'smooth' });
+}
+async function saveGrade(reactivate) {
+  const body = { active: 1 }; document.querySelectorAll('[data-gk]').forEach(i => body[i.dataset.gk] = i.value);
+  try { await aapi('/api/admin/grades', { method: 'POST', body }); toast('저장되었습니다.'); loadGrades(); stats(); } catch (e) { toast(e.message); }
+}
+async function deactivate(id) { if (!confirm('판매 중지할까요? (주문 이력은 유지됩니다)')) return; await aapi('/api/admin/grades/' + id, { method: 'DELETE' }); loadGrades(); stats(); }
+async function importFile(input) {
+  const buf = await input.files[0].arrayBuffer();
+  let text = new TextDecoder('utf-8').decode(buf);
+  if (text.includes('\uFFFD')) text = new TextDecoder('euc-kr').decode(buf);   // 엑셀 한글 CSV
+  try {
+    const r = await aapi('/api/admin/grades/import', { method: 'POST', body: { csv: text } });
+    alert(`총 ${r.total}행: 신규 ${r.inserted}건, 갱신 ${r.updated}건${r.errors.length ? '\n오류:\n' + r.errors.join('\n') : ''}`);
+    loadGrades(); stats();
+  } catch (e) { toast(e.message); }
+  input.value = '';
+}
+
+boot().catch(e => toast(e.message));
+</script>
+<script>
+function showView(v){document.getElementById('viewCustomer').hidden=v!=='c';document.getElementById('viewAdmin').hidden=v!=='a';
+ document.getElementById('vC').classList.toggle('on',v==='c');document.getElementById('vA').classList.toggle('on',v==='a');
+ if(location.hash!==(v==='a'?'#admin':'#customer'))history.replaceState(null,'',v==='a'?'#admin':'#customer');
+ if(v==='a'){boot();if(window.__adminEmail===undefined){window.__adminEmail=1;document.getElementById('aEmail').value='admin@resinmart.local';document.getElementById('aPw').value='admin1234!';}}else{refreshMe().then(search)}}
+addEventListener('hashchange',()=>showView(location.hash==='#admin'?'a':'c'));
+if(location.hash==='#admin')showView('a');
+</script>
+</body></html>
